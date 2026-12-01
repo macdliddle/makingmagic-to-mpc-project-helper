@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react-swc'
 import fs from 'node:fs/promises'
 import { defineConfig } from 'vite'
 import webExtension, { readJsonFile } from 'vite-plugin-web-extension'
+import { createFirefoxManifest } from './src/firefoxManifest.mjs'
 
 // https://vitejs.dev/config/
 const firefox = process.env.MPC_FIREFOX_BUILD === '1'
@@ -26,7 +27,7 @@ export default defineConfig({
         if (!firefox) return manifest
         return {
           ...manifest,
-          permissions: [],
+          permissions: ['scripting'],
           background: { scripts: ['src/background.ts'] },
           browser_specific_settings: {
             gecko: {
@@ -38,11 +39,13 @@ export default defineConfig({
       },
       transformManifest: (manifest) => {
         const pkg = readJsonFile('package.json')
+        let outputManifest = manifest
+        if (firefox) outputManifest = createFirefoxManifest(manifest)
         return {
           name: pkg.name,
           description: pkg.description,
           version: pkg.version,
-          ...manifest,
+          ...outputManifest,
         }
       },
     }),
