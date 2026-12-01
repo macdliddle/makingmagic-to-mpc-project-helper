@@ -1,12 +1,20 @@
 export const MPC_BRIDGE_MESSAGE = 'mcc-card-editor-mpc-bridge-v1'
 
-export const CARD_EDITOR_ORIGINS = new Set([
+export const CARD_EDITOR_LOCAL_ORIGINS = new Set([
   'http://127.0.0.1:4174',
   'http://localhost:4174',
   'http://127.0.0.1:5173',
   'http://localhost:5173',
+])
+
+export const CARD_EDITOR_PRODUCTION_ORIGINS = new Set([
   'https://makingmagic.ca',
   'https://www.makingmagic.ca',
+])
+
+export const CARD_EDITOR_ORIGINS = new Set([
+  ...CARD_EDITOR_LOCAL_ORIGINS,
+  ...CARD_EDITOR_PRODUCTION_ORIGINS,
 ])
 
 export const MPC_SITE_ORIGINS = new Set([
@@ -17,7 +25,12 @@ export const MPC_SITE_ORIGINS = new Set([
 ])
 
 export function isAllowedCardEditorUrl(value) {
-  try { return CARD_EDITOR_ORIGINS.has(new URL(value).origin) }
+  try {
+    const url = new URL(value)
+    if (CARD_EDITOR_LOCAL_ORIGINS.has(url.origin)) return true
+    return CARD_EDITOR_PRODUCTION_ORIGINS.has(url.origin)
+      && (url.pathname === '/tools/card-editor' || url.pathname.startsWith('/tools/card-editor/'))
+  }
   catch { return false }
 }
 
