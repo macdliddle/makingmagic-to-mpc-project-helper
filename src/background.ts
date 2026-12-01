@@ -1,10 +1,24 @@
 export {}
 
 import { CARD_EDITOR_ORIGINS, isAllowedCardEditorUrl, isCardEditorPrintRequest, isProjectResult, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
+import { createFirefoxActionClickHandler } from './firefoxAction.mjs'
 
 const matches = chrome.runtime.getManifest().content_scripts?.flatMap(script => script.matches ?? []) ?? []
 const pendingBridgeRequests = new Map<string, { appTabId: number; mpcTabId: number; appOrigin: string; timeout: ReturnType<typeof setTimeout> }>()
 const BRIDGE_REQUEST_TTL_MS = 20 * 60 * 1000
+// Temporary diagnostics for isolating the Firefox Card Editor handshake.
+// Set false after runtime verification; logs contain only tab IDs, origins,
+// boolean outcomes, and sanitized error text (never message payloads).
+const DEBUG = true
+const debug = (stage: string, details: Record<string, unknown> = {}) => {
+  if (DEBUG) console.log('[mpc-helper]', stage, details)
+}
+const safeDiagnosticError = (error: unknown) => String(error instanceof Error ? error.message : error)
+  .replace(/https?:\/\/[^\s)'"<>]+/gu, value => {
+    try { return new URL(value).origin }
+    catch { return '[url]' }
+  })
+  .slice(0, 160)
 
 function getOrigin(value?: string) {
   try { return value ? new URL(value).origin : '' } catch { return '' }
@@ -35,6 +49,7 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
 
   if (message.type === 'bridge-health-check') {
     const appOrigin = getOrigin(sender.url)
+    debug('health_check_received', { tabId: sender.tab?.id ?? null, origin: appOrigin || null, allowlisted: CARD_EDITOR_ORIGINS.has(appOrigin) })
     if (!sender.tab?.id || !CARD_EDITOR_ORIGINS.has(appOrigin)) {
       sendResponse({ ready: false })
       return
@@ -126,37 +141,32 @@ if (!__FIREFOX__) {
     })
   })
 } else {
+  // Register the toolbar listener synchronously before any enablement or tab
+  // setup. Firefox MV3 can suspend and restart this event page between events.
+  const handleFirefoxActionClick = createFirefoxActionClickHandler({
+    chromeApi: chrome,
+    allowedCardEditorUrl: isAllowedCardEditorUrl,
+    mpcSiteOrigins: MPC_SITE_ORIGINS,
+    debug,
+  })
+  chrome.action.onClicked.addListener(tab => { void handleFirefoxActionClick(tab) })
+
   // Keep the toolbar action available: without Card Editor host permissions,
   // Firefox may hide tab.url until the activeTab click grants temporary access.
-  // The click handler below is the authorization gate and injects only on the
-  // exact allowlisted Card Editor origin.
-  chrome.action.enable()
-  chrome.tabs.query({}, tabs => tabs.forEach(tab => {
-    if (tab.id !== undefined) chrome.action.enable(tab.id)
-  }))
-  chrome.tabs.onCreated.addListener(tab => {
-    if (tab.id !== undefined) chrome.action.enable(tab.id)
-  })
-
-  // activeTab grants temporary access for this tab only during the click.
-  // Navigation/reload ends that grant, so the user clicks again to reconnect.
-  chrome.action.onClicked.addListener(tab => {
-    if (tab.id === undefined) return
-    const clickedUrl = tab.url
-    const origin = getOrigin(clickedUrl)
-    if (MPC_SITE_ORIGINS.has(origin)) {
-      void chrome.tabs.sendMessage(tab.id, { message: 'show' })
-      return
-    }
-    if (!isAllowedCardEditorUrl(clickedUrl)) return
-    void chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['src/bridgeContent.js'] }).then(async () => {
-      await chrome.action.setBadgeText({ tabId: tab.id, text: '' })
-      await chrome.action.setTitle({ tabId: tab.id, title: 'MPC Project Helper: connected to this Card Editor tab until it navigates or closes' })
-    }).catch(async () => {
-      await chrome.action.setBadgeText({ tabId: tab.id, text: '!' })
-      await chrome.action.setTitle({ tabId: tab.id, title: 'MPC Project Helper: could not connect to this tab' })
+  // The registered click handler performs the exact-origin check before any
+  // script injection. Tabs are enabled by ID only; their URLs are not read.
+  try {
+    void chrome.action.enable().catch(error => debug('action_enable_failed', { error: safeDiagnosticError(error) }))
+    const query = chrome.tabs.query({}, tabs => tabs.forEach(tab => {
+      if (tab.id !== undefined) void chrome.action.enable(tab.id).catch(error => debug('tab_action_enable_failed', { tabId: tab.id, error: safeDiagnosticError(error) }))
+    }))
+    void query.catch(error => debug('tab_query_failed', { error: safeDiagnosticError(error) }))
+    chrome.tabs.onCreated.addListener(tab => {
+      if (tab.id !== undefined) void chrome.action.enable(tab.id).catch(error => debug('new_tab_action_enable_failed', { tabId: tab.id, error: safeDiagnosticError(error) }))
     })
-  })
+  } catch (error) {
+    debug('action_setup_failed', { error: safeDiagnosticError(error) })
+  }
 }
 
 if (!__FIREFOX__) {
