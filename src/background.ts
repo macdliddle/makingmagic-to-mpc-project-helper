@@ -1,6 +1,6 @@
 export {}
 
-import { isAllowedCardEditorUrl, isCardEditorPrintRequest, isProjectResult, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
+import { CARD_EDITOR_ORIGINS, isAllowedCardEditorUrl, isCardEditorPrintRequest, isProjectResult, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
 import { createFirefoxActionClickHandler } from './firefoxAction.mjs'
 
 const matches = chrome.runtime.getManifest().content_scripts?.flatMap(script => script.matches ?? []) ?? []
@@ -26,7 +26,7 @@ function getOrigin(value?: string) {
 
 function deliverToApp(appTabId: number, appOrigin: string, message: unknown) {
   void chrome.tabs.get(appTabId).then(tab => {
-    if (getOrigin(tab.url) !== appOrigin || !isAllowedCardEditorUrl(tab.url)) return
+    if (getOrigin(tab.url) !== appOrigin || !CARD_EDITOR_ORIGINS.has(appOrigin)) return
     return chrome.tabs.sendMessage(appTabId, message, { frameId: 0 })
   }).catch(() => undefined)
 }
@@ -49,8 +49,8 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
 
   if (message.type === 'bridge-health-check') {
     const appOrigin = getOrigin(sender.url)
-    debug('health_check_received', { tabId: sender.tab?.id ?? null, origin: appOrigin || null, allowlisted: isAllowedCardEditorUrl(sender.url) })
-    if (!sender.tab?.id || !isAllowedCardEditorUrl(sender.url)) {
+    debug('health_check_received', { tabId: sender.tab?.id ?? null, origin: appOrigin || null, allowlisted: CARD_EDITOR_ORIGINS.has(appOrigin) })
+    if (!sender.tab?.id || !CARD_EDITOR_ORIGINS.has(appOrigin)) {
       sendResponse({ ready: false })
       return
     }
@@ -60,7 +60,7 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
 
   if (message.type === 'card-editor-mpc-request') {
     const appOrigin = getOrigin(sender.url)
-    if (!sender.tab?.id || !isAllowedCardEditorUrl(sender.url) || !isCardEditorPrintRequest({ ...message, type: 'print-request' })) {
+    if (!sender.tab?.id || !CARD_EDITOR_ORIGINS.has(appOrigin) || !isCardEditorPrintRequest({ ...message, type: 'print-request' })) {
       sendResponse({ accepted: false, error: 'The Card Editor origin or request is not authorized.' })
       return
     }
