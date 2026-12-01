@@ -1,14 +1,20 @@
 {
   "name": "mpc_project_helper",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.1.4",
   "type": "module",
   "license": "ISC",
   "scripts": {
     "dev": "vite",
+    "postinstall": "node bin/patch_mpc_api.mjs",
     "prebuild": "tsx bin/build_json_schema.ts validator \"src/types/projects/union.ts\" ProjectUnion \"src/types/projects/validate.js\" validate",
     "build": "vite build",
-    "zip": "yarn run build && yarn tsx bin/zip.ts"
+    "prebuild:firefox": "npm run prebuild",
+    "build:firefox": "node bin/build_firefox.mjs",
+    "lint:firefox": "npx --yes web-ext@10.8.0 lint --source-dir dist-firefox",
+    "package:firefox": "npm run build:firefox && npx --yes web-ext@10.8.0 build --source-dir dist-firefox --artifacts-dir web-ext-artifacts --overwrite-dest",
+    "zip": "yarn run build && yarn tsx bin/zip.ts",
+    "test:bridge": "node --test tests/bridgeProtocol.test.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^16.5.0",

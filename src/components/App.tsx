@@ -1,6 +1,6 @@
 import 'bootstrap/dist/css/bootstrap.min.css'
 import mpcData from 'mpc_api/data'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Modal from 'react-bootstrap/esm/Modal'
 import Tab from 'react-bootstrap/esm/Tab'
 import Tabs from 'react-bootstrap/esm/Tabs'
@@ -9,17 +9,32 @@ import './App.css'
 import ImageTab from './ImageTab'
 import ProjectTab from './ProjectTab'
 import { TabContext, useTab } from './util'
+import { MPC_BRIDGE_MESSAGE, type ExternalMpcPrintRequest, type ExternalMpcProjectOutcome } from '../bridgeProtocol.mjs'
+
+type OpenProjectRequest = Omit<ExternalMpcPrintRequest, 'type'> & { type: 'open-project-settings'; returnToTabId: number }
 
 const App = () => {
   const [show, setShow] = useState(false)
-  const onShow = (request: { message: string }) => {
-    if (request.message !== 'show') return
+  const [externalRequest, setExternalRequest] = useState<OpenProjectRequest>()
+  const [tab, setTab] = useTab()
+  const onShow = (request: any) => {
+    if (request?.message === 'show') { setShow(true); return }
+    if (request?.channel !== MPC_BRIDGE_MESSAGE || request?.type !== 'open-project-settings') return
+    setExternalRequest(request as OpenProjectRequest)
+    setTab({ id: 'image' })
     setShow(true)
   }
   const onHide = () => setShow(false)
-  chrome.runtime.onMessage.addListener(onShow)
+  const onExternalResult = (requestId: string, result: ExternalMpcProjectOutcome) => {
+    const message = { channel: MPC_BRIDGE_MESSAGE, type: 'mpc-project-result', requestId, result: { channel: MPC_BRIDGE_MESSAGE, requestId, ...result } }
+    void chrome.runtime.sendMessage(message)
+    setExternalRequest(undefined)
+  }
+  useEffect(() => {
+    chrome.runtime.onMessage.addListener(onShow)
+    return () => chrome.runtime.onMessage.removeListener(onShow)
+  }, [])
 
-  const [tab, setTab] = useTab()
   const onTabChange = () => setTab(undefined)
 
   const data = mpcData.sites.find(site => site.urls.includes(location.host))
@@ -48,6 +63,8 @@ const App = () => {
             <Tab eventKey='image' title='Image'>
               <ImageTab
                 site={site}
+                externalRequest={tab?.id === 'image' ? externalRequest : undefined}
+                onExternalResult={onExternalResult}
               />
             </Tab>
           </Tabs> : <div>

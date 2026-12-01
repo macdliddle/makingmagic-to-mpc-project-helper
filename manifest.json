@@ -13,7 +13,13 @@
     "https://www.makeplayingcards.com/",
     "https://www.printerstudio.co.uk/",
     "https://www.printerstudio.com/",
-    "https://www.printerstudio.com.hk/"
+    "https://www.printerstudio.com.hk/",
+    "http://127.0.0.1:4174/",
+    "http://localhost:4174/",
+    "http://127.0.0.1:5173/",
+    "http://localhost:5173/",
+    "https://makingmagic.ca/",
+    "https://www.makingmagic.ca/"
   ],
   "background": {
     "service_worker": "src/background.ts"
@@ -29,6 +35,20 @@
       "js": [
         "src/content.tsx"
       ]
+    },
+    {
+      "matches": [
+        "http://127.0.0.1:4174/*",
+        "http://localhost:4174/*",
+        "http://127.0.0.1:5173/*",
+        "http://localhost:5173/*",
+        "https://makingmagic.ca/*",
+        "https://www.makingmagic.ca/*"
+      ],
+      "js": [
+        "src/bridgeContent.ts"
+      ],
+      "run_at": "document_start"
     }
   ],
   "action": {

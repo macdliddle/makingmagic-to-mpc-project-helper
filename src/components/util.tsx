@@ -27,7 +27,7 @@ interface ProjectTabProps {
 }
 
 interface ImageTabProps {
-  id: 'items'
+  id: 'image'
 }
 
 export type TabProps = ProjectTabProps | ImageTabProps | undefined
