@@ -9,10 +9,14 @@ const request = { channel: MPC_BRIDGE_MESSAGE, type: 'print-request', requestId:
 
 test('Firefox injects only after a toolbar click and has no persistent Card Editor permission path', async () => {
   const background = await readFile(new URL('../src/background.ts', import.meta.url), 'utf8')
+  const firefoxBranch = background.split('} else {', 1)[1]?.split('\n}\n\nif (!__FIREFOX__)', 1)[0] ?? ''
   assert.doesNotMatch(background, /chrome\.permissions\.(?:request|contains)/u)
   assert.match(background, /chrome\.action\.onClicked\.addListener/u)
   assert.match(background, /isAllowedCardEditorUrl\(clickedUrl\)/u)
   assert.match(background, /chrome\.scripting\.executeScript/u)
+  assert.match(background, /chrome\.action\.enable\(\)/u)
+  assert.doesNotMatch(firefoxBranch, /chrome\.action\.disable\(/u)
+  assert.doesNotMatch(firefoxBranch, /tabs\.onUpdated\.addListener/u)
   assert.doesNotMatch(background, /injectBridgeIfAllowed/u)
   assert.match(background, /MPC_SITE_ORIGINS\.has\(origin\)[\s\S]*?sendMessage\(tab\.id, \{ message: 'show' \}\)/u)
 })
