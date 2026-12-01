@@ -16,6 +16,11 @@ export const MPC_SITE_ORIGINS = new Set([
   'https://www.printerstudio.com.hk',
 ])
 
+export function isAllowedCardEditorUrl(value) {
+  try { return CARD_EDITOR_ORIGINS.has(new URL(value).origin) }
+  catch { return false }
+}
+
 // These are transport safety bounds for the extension bridge, not MPC's
 // artwork limit. Images do not pass through MakingMagic servers.
 export const MAX_IMAGE_DATA_URL_CHARS = 42 * 1024 * 1024

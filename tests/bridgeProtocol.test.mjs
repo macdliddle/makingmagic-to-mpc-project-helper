@@ -1,10 +1,28 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { CARD_EDITOR_ORIGINS, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS, decodePngDataUrl, isCardEditorBridgeProbe, isCardEditorPrintRequest, isProjectResult } from '../src/bridgeProtocol.mjs'
+import { CARD_EDITOR_ORIGINS, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS, decodePngDataUrl, isAllowedCardEditorUrl, isCardEditorBridgeProbe, isCardEditorPrintRequest, isProjectResult } from '../src/bridgeProtocol.mjs'
+import { createFirefoxManifest } from '../src/firefoxManifest.mjs'
 
 const png = 'data:image/png;base64,AA=='
 const request = { channel: MPC_BRIDGE_MESSAGE, type: 'print-request', requestId: '8aa6e6d0-780d-4f4d-8f9d-4a4ca1c62015', name: 'Test Card', count: 1, frontDataUrl: png }
+
+test('Firefox injects only after a toolbar click and has no persistent Card Editor permission path', async () => {
+  const background = await readFile(new URL('../src/background.ts', import.meta.url), 'utf8')
+  assert.doesNotMatch(background, /chrome\.permissions\.(?:request|contains)/u)
+  assert.match(background, /chrome\.action\.onClicked\.addListener/u)
+  assert.match(background, /isAllowedCardEditorUrl\(clickedUrl\)/u)
+  assert.match(background, /chrome\.scripting\.executeScript/u)
+  assert.doesNotMatch(background, /injectBridgeIfAllowed/u)
+  assert.match(background, /MPC_SITE_ORIGINS\.has\(origin\)[\s\S]*?sendMessage\(tab\.id, \{ message: 'show' \}\)/u)
+})
+
+test('injected page bridge is idempotent and announces only a fixed trigger message', async () => {
+  const bridge = await readFile(new URL('../src/bridgeContent.ts', import.meta.url), 'utf8')
+  assert.match(bridge, /if \(!isolatedWindow\[bridgeInstallMarker\]\)/u)
+  assert.match(bridge, /event\.source !== window \|\| event\.origin !== appOrigin/u)
+  assert.match(bridge, /type: 'bridge-injected'/u)
+})
 
 test('bridge probe accepts only the expected channel and a UUID', () => {
   assert.equal(isCardEditorBridgeProbe({ channel: MPC_BRIDGE_MESSAGE, type: 'bridge-probe', requestId: request.requestId }), true)
@@ -17,6 +35,11 @@ test('only exact authorized Card Editor origins are enabled for the bridge', () 
   assert.equal(CARD_EDITOR_ORIGINS.has('https://makingmagic.ca'), true)
   assert.equal(CARD_EDITOR_ORIGINS.has('https://evil.example'), false)
   assert.equal(CARD_EDITOR_ORIGINS.has('https://makingmagic.ca.evil.example'), false)
+  assert.equal(isAllowedCardEditorUrl('http://127.0.0.1:4174/path'), true)
+  assert.equal(isAllowedCardEditorUrl('http://127.0.0.1:4174.evil.com'), false)
+  assert.equal(isAllowedCardEditorUrl('http://127.0.0.1:4175'), false)
+  assert.equal(isAllowedCardEditorUrl('http://localhost:4174'), true)
+  assert.equal(isAllowedCardEditorUrl('not a url'), false)
 })
 
 test('Card Editor bridge listener is injected at document_start and the MPC UI remains separate', async () => {
@@ -35,6 +58,34 @@ test('Card Editor bridge listener is injected at document_start and the MPC UI r
   ])
   assert.equal(mpcUiScript.run_at, undefined)
   assert.equal(mpcUiScript.matches.some(match => match.includes('makingmagic.ca')), false)
+})
+
+test('Firefox uses activeTab for user-initiated bridge injection and keeps MPC host access', async () => {
+  const sourceManifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'))
+  const manifest = createFirefoxManifest(sourceManifest)
+  const bridgeScript = manifest.content_scripts.find(script => script.js.includes('src/bridgeContent.ts'))
+  const mpcScript = manifest.content_scripts.find(script => script.js.includes('src/content.tsx'))
+
+  assert.equal(bridgeScript, undefined)
+  assert.ok(mpcScript)
+  assert.ok(manifest.permissions.includes('scripting'))
+  assert.ok(manifest.permissions.includes('activeTab'))
+  assert.equal(Object.hasOwn(manifest, 'optional_host_permissions'), false)
+  assert.ok(manifest.host_permissions.includes('https://www.makeplayingcards.com/'))
+  assert.ok(manifest.host_permissions.every(permission => !permission.includes('127.0.0.1') && !permission.includes('localhost') && !permission.includes('makingmagic.ca')))
+  assert.ok(sourceManifest.host_permissions.includes('https://www.makeplayingcards.com/'))
+  assert.ok(sourceManifest.host_permissions.includes('http://127.0.0.1:4174/'))
+
+  const transformed = createFirefoxManifest({
+    ...sourceManifest,
+    content_scripts: sourceManifest.content_scripts.map(script => ({
+      ...script,
+      js: script.js.map(file => file.replace(/\.tsx?$/u, '.js')),
+    })),
+  })
+  assert.equal(transformed.content_scripts.some(script => script.js.includes('src/bridgeContent.js')), false)
+  assert.ok(transformed.permissions.includes('activeTab'))
+  assert.equal(Object.hasOwn(transformed, 'optional_host_permissions'), false)
 })
 
 test('MPC print requests require a UUID, one card and bounded PNG data URLs', () => {

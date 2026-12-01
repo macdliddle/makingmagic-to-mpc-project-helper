@@ -1,6 +1,6 @@
 export {}
 
-import { CARD_EDITOR_ORIGINS, isCardEditorPrintRequest, isProjectResult, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
+import { CARD_EDITOR_ORIGINS, isAllowedCardEditorUrl, isCardEditorPrintRequest, isProjectResult, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
 
 const matches = chrome.runtime.getManifest().content_scripts?.flatMap(script => script.matches ?? []) ?? []
 const pendingBridgeRequests = new Map<string, { appTabId: number; mpcTabId: number; appOrigin: string; timeout: ReturnType<typeof setTimeout> }>()
@@ -127,7 +127,7 @@ if (!__FIREFOX__) {
   })
 } else {
   // Firefox MV3 uses an event page and has no declarativeContent API.
-  const allowedOrigins = MPC_SITE_ORIGINS
+  const allowedOrigins = new Set([...MPC_SITE_ORIGINS, ...CARD_EDITOR_ORIGINS])
   const updateAction = (tab: chrome.tabs.Tab) => {
     if (tab.id === undefined) return
     let allowed = false
@@ -139,18 +139,43 @@ if (!__FIREFOX__) {
     if (allowed) chrome.action.enable(tab.id)
     else chrome.action.disable(tab.id)
   }
-
   chrome.action.disable()
   chrome.tabs.query({}, tabs => tabs.forEach(updateAction))
-  chrome.tabs.onUpdated.addListener((_tabId, _changeInfo, tab) => updateAction(tab))
+  chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    updateAction(tab)
+  })
   chrome.tabs.onActivated.addListener(({ tabId }) => {
     chrome.tabs.get(tabId, tab => {
-      if (tab) updateAction(tab)
+      if (tab) {
+        updateAction(tab)
+      }
+    })
+  })
+
+  // activeTab grants temporary access for this tab only during the click.
+  // Navigation/reload ends that grant, so the user clicks again to reconnect.
+  chrome.action.onClicked.addListener(tab => {
+    if (tab.id === undefined) return
+    const clickedUrl = tab.url
+    const origin = getOrigin(clickedUrl)
+    if (MPC_SITE_ORIGINS.has(origin)) {
+      void chrome.tabs.sendMessage(tab.id, { message: 'show' })
+      return
+    }
+    if (!isAllowedCardEditorUrl(clickedUrl)) return
+    void chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['src/bridgeContent.js'] }).then(async () => {
+      await chrome.action.setBadgeText({ tabId: tab.id, text: '' })
+      await chrome.action.setTitle({ tabId: tab.id, title: 'MPC Project Helper: connected to this Card Editor tab until it navigates or closes' })
+    }).catch(async () => {
+      await chrome.action.setBadgeText({ tabId: tab.id, text: '!' })
+      await chrome.action.setTitle({ tabId: tab.id, title: 'MPC Project Helper: could not connect to this tab' })
     })
   })
 }
 
-chrome.action.onClicked.addListener(tab => {
-  if (tab.id === undefined) return
-  chrome.tabs.sendMessage(tab.id, { message: 'show' })
-})
+if (!__FIREFOX__) {
+  chrome.action.onClicked.addListener(tab => {
+    if (tab.id === undefined) return
+    chrome.tabs.sendMessage(tab.id, { message: 'show' })
+  })
+}

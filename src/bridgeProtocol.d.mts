@@ -19,6 +19,7 @@ export type ExternalMpcProjectOutcome = Omit<Extract<ExternalMpcProjectResult, {
 
 export const MPC_BRIDGE_MESSAGE: 'mcc-card-editor-mpc-bridge-v1'
 export const CARD_EDITOR_ORIGINS: Set<string>
+export function isAllowedCardEditorUrl(value: string | undefined): boolean
 export const MPC_SITE_ORIGINS: Set<string>
 export function isUuid(value: unknown): value is string
 export function isCardEditorBridgeProbe(value: unknown): value is { channel: typeof MPC_BRIDGE_MESSAGE; type: 'bridge-probe'; requestId: string }
