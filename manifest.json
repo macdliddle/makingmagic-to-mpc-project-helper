@@ -10,10 +10,10 @@
     "declarativeContent"
   ],
   "host_permissions": [
-    "https://www.makeplayingcards.com/",
-    "https://www.printerstudio.co.uk/",
-    "https://www.printerstudio.com/",
-    "https://www.printerstudio.com.hk/",
+    "https://www.makeplayingcards.com/*",
+    "https://www.printerstudio.co.uk/*",
+    "https://www.printerstudio.com/*",
+    "https://www.printerstudio.com.hk/*",
     "http://127.0.0.1:4174/",
     "http://localhost:4174/",
     "http://127.0.0.1:5173/",
