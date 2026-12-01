@@ -1,0 +1,88 @@
+export const MPC_BRIDGE_MESSAGE = 'mcc-card-editor-mpc-bridge-v1'
+
+export const CARD_EDITOR_ORIGINS = new Set([
+  'http://127.0.0.1:4174',
+  'http://localhost:4174',
+  'http://127.0.0.1:5173',
+  'http://localhost:5173',
+  'https://makingmagic.ca',
+  'https://www.makingmagic.ca',
+])
+
+export const MPC_SITE_ORIGINS = new Set([
+  'https://www.makeplayingcards.com',
+  'https://www.printerstudio.co.uk',
+  'https://www.printerstudio.com',
+  'https://www.printerstudio.com.hk',
+])
+
+// These are transport safety bounds for the extension bridge, not MPC's
+// artwork limit. Images do not pass through MakingMagic servers.
+export const MAX_IMAGE_DATA_URL_CHARS = 42 * 1024 * 1024
+export const MAX_TOTAL_IMAGE_BYTES = 128 * 1024 * 1024
+
+export function isUuid(value) {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+}
+
+export function isCardEditorBridgeProbe(value) {
+  return value?.channel === MPC_BRIDGE_MESSAGE
+    && value.type === 'bridge-probe'
+    && isUuid(value.requestId)
+}
+
+export function isPngDataUrl(value) {
+  return typeof value === 'string'
+    && value.length <= MAX_IMAGE_DATA_URL_CHARS
+    && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
+}
+
+export function decodePngDataUrl(value) {
+  if (!isPngDataUrl(value)) throw new Error('Invalid PNG data URL.')
+  const encoded = value.slice(value.indexOf(',') + 1)
+  const binary = atob(encoded)
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)
+  return bytes
+}
+
+export function isCardEditorPrintRequest(value) {
+  if (!value || typeof value !== 'object') return false
+  const legacyCardValid = typeof value.name === 'string'
+    && value.name.trim().length > 0
+    && value.name.length <= 32
+    && Number.isInteger(value.count)
+    && value.count >= 1
+    && value.count <= 500
+    && isPngDataUrl(value.frontDataUrl)
+    && (value.backDataUrl === undefined || isPngDataUrl(value.backDataUrl))
+  const cards = Array.isArray(value.cards) ? value.cards : null
+  const cardsValid = cards !== null && cards.length >= 1 && cards.length <= 100 && cards.every(card =>
+    card && typeof card.name === 'string' && card.name.trim().length > 0 && card.name.length <= 120
+    && Number.isInteger(card.count) && card.count >= 1 && card.count <= 500
+    && isPngDataUrl(card.frontDataUrl)
+    && (card.backDataUrl === undefined || isPngDataUrl(card.backDataUrl)))
+  const totalImageBytes = cardsValid
+    ? cards.reduce((sum, card) => sum + Math.floor((card.frontDataUrl.length - card.frontDataUrl.indexOf(',') - 1) * 3 / 4) + (card.backDataUrl ? Math.floor((card.backDataUrl.length - card.backDataUrl.indexOf(',') - 1) * 3 / 4) : 0), 0)
+    : Math.floor((String(value.frontDataUrl ?? '').length - String(value.frontDataUrl ?? '').indexOf(',') - 1) * 3 / 4) + (value.backDataUrl ? Math.floor((value.backDataUrl.length - value.backDataUrl.indexOf(',') - 1) * 3 / 4) : 0)
+  return value.channel === MPC_BRIDGE_MESSAGE
+    && value.type === 'print-request'
+    && isUuid(value.requestId)
+    && (cardsValid || legacyCardValid)
+    && totalImageBytes <= MAX_TOTAL_IMAGE_BYTES
+}
+
+export function isProjectResult(value) {
+  if (!value || typeof value !== 'object' || !isUuid(value.requestId)) return false
+  if (value.type === 'complete') {
+    return Array.isArray(value.urls)
+      && value.urls.length > 0
+      && value.urls.length <= 50
+      && value.urls.every(url => {
+        try { return MPC_SITE_ORIGINS.has(new URL(url).origin) }
+        catch { return false }
+      })
+  }
+  return value.type === 'cancelled'
+    || (value.type === 'failed' && typeof value.error === 'string' && value.error.length <= 240)
+}

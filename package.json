@@ -1,7 +1,7 @@
 {
   "name": "mpc_project_helper",
   "private": true,
-  "version": "2.1.1",
+  "version": "2.1.4",
   "type": "module",
   "license": "ISC",
   "scripts": {
@@ -13,7 +13,8 @@
     "build:firefox": "node bin/build_firefox.mjs",
     "lint:firefox": "npx --yes web-ext@10.8.0 lint --source-dir dist-firefox",
     "package:firefox": "npm run build:firefox && npx --yes web-ext@10.8.0 build --source-dir dist-firefox --artifacts-dir web-ext-artifacts --overwrite-dest",
-    "zip": "yarn run build && yarn tsx bin/zip.ts"
+    "zip": "yarn run build && yarn tsx bin/zip.ts",
+    "test:bridge": "node --test tests/bridgeProtocol.test.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^16.5.0",

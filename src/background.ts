@@ -1,10 +1,118 @@
 export {}
 
+import { CARD_EDITOR_ORIGINS, isCardEditorPrintRequest, isProjectResult, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
+
 const matches = chrome.runtime.getManifest().content_scripts?.flatMap(script => script.matches ?? []) ?? []
+const pendingBridgeRequests = new Map<string, { appTabId: number; mpcTabId: number; appOrigin: string; timeout: ReturnType<typeof setTimeout> }>()
+const BRIDGE_REQUEST_TTL_MS = 20 * 60 * 1000
+
+function getOrigin(value?: string) {
+  try { return value ? new URL(value).origin : '' } catch { return '' }
+}
+
+function deliverToApp(appTabId: number, appOrigin: string, message: unknown) {
+  void chrome.tabs.get(appTabId).then(tab => {
+    if (getOrigin(tab.url) !== appOrigin || !CARD_EDITOR_ORIGINS.has(appOrigin)) return
+    return chrome.tabs.sendMessage(appTabId, message, { frameId: 0 })
+  }).catch(() => undefined)
+}
+
+function expireBridgeRequest(requestId: string, error: string) {
+  const pending = pendingBridgeRequests.get(requestId)
+  if (!pending) return
+  pendingBridgeRequests.delete(requestId)
+  clearTimeout(pending.timeout)
+  deliverToApp(pending.appTabId, pending.appOrigin, {
+    channel: MPC_BRIDGE_MESSAGE,
+    type: 'failed',
+    requestId,
+    error,
+  })
+}
+
+chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
+  if (message?.channel !== MPC_BRIDGE_MESSAGE) return
+
+  if (message.type === 'bridge-health-check') {
+    const appOrigin = getOrigin(sender.url)
+    if (!sender.tab?.id || !CARD_EDITOR_ORIGINS.has(appOrigin)) {
+      sendResponse({ ready: false })
+      return
+    }
+    sendResponse({ ready: true, extensionVersion: chrome.runtime.getManifest().version, bridgeProtocolVersion: 1 })
+    return
+  }
+
+  if (message.type === 'card-editor-mpc-request') {
+    const appOrigin = getOrigin(sender.url)
+    if (!sender.tab?.id || !CARD_EDITOR_ORIGINS.has(appOrigin) || !isCardEditorPrintRequest({ ...message, type: 'print-request' })) {
+      sendResponse({ accepted: false, error: 'The Card Editor origin or request is not authorized.' })
+      return
+    }
+    const appTabId = sender.tab.id
+    if (pendingBridgeRequests.has(message.requestId)) {
+      sendResponse({ accepted: false, error: 'That MPC print request is already active.' })
+      return
+    }
+    void chrome.tabs.query({}).then(async tabs => {
+      const candidates = tabs.filter(tab => tab.id !== undefined && MPC_SITE_ORIGINS.has(getOrigin(tab.url)))
+      const target = candidates.find(tab => tab.active) ?? candidates[0]
+      if (!target?.id) {
+        deliverToApp(appTabId, appOrigin, { channel: MPC_BRIDGE_MESSAGE, type: 'failed', requestId: message.requestId, error: 'Open a supported MPC page in Firefox and sign in before continuing.' })
+        return
+      }
+      const timeout = setTimeout(() => expireBridgeRequest(message.requestId, 'MPC project creation timed out. Check the MPC tab and retry.'), BRIDGE_REQUEST_TTL_MS)
+      pendingBridgeRequests.set(message.requestId, { appTabId, mpcTabId: target.id, appOrigin, timeout })
+      try {
+        await chrome.tabs.sendMessage(target.id, {
+          channel: MPC_BRIDGE_MESSAGE,
+          type: 'open-project-settings',
+          requestId: message.requestId,
+          returnToTabId: appTabId,
+          name: message.name,
+          count: message.count,
+          frontDataUrl: message.frontDataUrl,
+          backDataUrl: message.backDataUrl,
+          cards: message.cards,
+        })
+      } catch {
+        expireBridgeRequest(message.requestId, 'The MPC helper is not ready in the open MPC tab. Reload that tab and retry.')
+      }
+    }).catch(() => {
+      deliverToApp(appTabId, appOrigin, { channel: MPC_BRIDGE_MESSAGE, type: 'failed', requestId: message.requestId, error: 'Firefox could not locate an open MPC tab.' })
+    })
+    sendResponse({ accepted: true })
+    return true
+  }
+
+  if (message.type === 'mpc-project-result') {
+    const senderOrigin = getOrigin(sender.url)
+    const pending = pendingBridgeRequests.get(message.requestId)
+    if (!pending || !sender.tab?.id || pending.mpcTabId !== sender.tab.id || !MPC_SITE_ORIGINS.has(senderOrigin) || !isProjectResult(message.result)) {
+      sendResponse({ accepted: false })
+      return
+    }
+    pendingBridgeRequests.delete(message.requestId)
+    clearTimeout(pending.timeout)
+    deliverToApp(pending.appTabId, pending.appOrigin, { channel: MPC_BRIDGE_MESSAGE, ...message.result, type: message.result.type })
+    sendResponse({ accepted: true })
+  }
+})
+
+chrome.tabs.onRemoved.addListener(tabId => {
+  for (const [requestId, pending] of pendingBridgeRequests) {
+    if (pending.appTabId === tabId) {
+      clearTimeout(pending.timeout)
+      pendingBridgeRequests.delete(requestId)
+    } else if (pending.mpcTabId === tabId) {
+      expireBridgeRequest(requestId, 'The MPC tab was closed before project creation completed.')
+    }
+  }
+})
 
 if (!__FIREFOX__) {
   // Chrome can enable the action declaratively without watching tab events.
-  const conditions = matches.map(match => new chrome.declarativeContent.PageStateMatcher({
+  const conditions = matches.filter(match => MPC_SITE_ORIGINS.has(getOrigin(match.replace(/\*$/, '')))).map(match => new chrome.declarativeContent.PageStateMatcher({
     pageUrl: { urlMatches: match },
   }))
 
@@ -19,7 +127,7 @@ if (!__FIREFOX__) {
   })
 } else {
   // Firefox MV3 uses an event page and has no declarativeContent API.
-  const allowedOrigins = new Set(matches.map(match => new URL(match.replace(/\*$/, '')).origin))
+  const allowedOrigins = MPC_SITE_ORIGINS
   const updateAction = (tab: chrome.tabs.Tab) => {
     if (tab.id === undefined) return
     let allowed = false

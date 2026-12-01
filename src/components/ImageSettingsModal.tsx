@@ -16,13 +16,16 @@ interface ImageSettingsModalProps {
   onCardUpload: (name: string, settings: CardSettings, cards: Card[]) => void
   onProjectUpload: (settings: Settings, cards: Card[]) => void
   onClose: () => void
+  initialUploadProject?: boolean
+  initialProjectName?: string
+  projectOnly?: boolean
 }
 
-const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onProjectUpload, onClose }: ImageSettingsModalProps) => {
+const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onProjectUpload, onClose, initialUploadProject = false, initialProjectName = '', projectOnly = false }: ImageSettingsModalProps) => {
   const [unit, setUnit] = useState<Unit | undefined>(() => initialUnit ?? site.unitList[0])
-  const [name, setName] = useState<string>('')
+  const [name, setName] = useState<string>(initialProjectName)
 
-  const [uploadProject, setUploadProject] = useState(false)
+  const [uploadProject, setUploadProject] = useState(initialUploadProject)
   const [cardStock, setCardStock] = useState<CardStock | undefined>(() => {
     return initialUnit && site.cardStockListByUnit(initialUnit)[0]
   })
@@ -140,6 +143,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
     printType,
     finish,
     packaging,
+    name,
   ])
 
   const count = cards.reduce((value, it) => value + it.count, 0)
@@ -147,7 +151,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
 
   return (
     <Modal show centered>
-      <Modal.Header>Image Upload</Modal.Header>
+      <Modal.Header>{projectOnly ? 'Create MPC Project' : 'Image Upload'}</Modal.Header>
       <Modal.Body>
         <div className='d-flex flex-column gap-2'>
           <FloatingLabel controlId='floatingSelect1' label='Product'>
@@ -168,13 +172,13 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
             <Form.Control aria-label='ProjectName' value={name} onChange={onNameChange} />
           </FloatingLabel>
 
-          <Form.Check
+          {!projectOnly && <Form.Check
             type='checkbox'
             name='upload'
             label='Also upload project?'
             checked={uploadProject}
             onChange={onUploadProjectChange}
-          />
+          />}
           {uploadProject && (
             <>
               {unit && tooManyCards && (
@@ -216,13 +220,13 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
       </Modal.Body>
       <Modal.Footer>
         <Button variant='secondary' onClick={onClose}>Close</Button>
-        {!uploadProject && (
+        {!uploadProject && !projectOnly && (
           <Button
             variant='success'
             onClick={() => onCardUpload(name, cardSettings!, cards)}
             disabled={!cardSettings}
           >
-            Upload
+            {projectOnly ? 'Upload to MPC and create project' : 'Upload'}
           </Button>
         )}
         {uploadProject && (
@@ -231,7 +235,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
             onClick={() => onProjectUpload(projectSettings!, cards)}
             disabled={!projectSettings}
           >
-            Upload
+            {projectOnly ? 'Upload to MPC and create project' : 'Upload'}
           </Button>
         )}
       </Modal.Footer>

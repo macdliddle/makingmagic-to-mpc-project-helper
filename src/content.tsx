@@ -2,6 +2,10 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 
 import App from './components/App'
+import { MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
+
+const currentOrigin = location.origin
+if (MPC_SITE_ORIGINS.has(currentOrigin)) {
 
 const doctype = document.implementation.createDocumentType('html', '', '')
 document.doctype?.parentNode?.replaceChild(doctype, document.doctype)
@@ -23,3 +27,4 @@ root.render(
     <App />
   </React.StrictMode>
 )
+}

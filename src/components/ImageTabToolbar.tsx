@@ -1,5 +1,5 @@
 import { CardSettings, CompressedImageData, Settings, UploadedImage, analysisImage, compressImageData, createAutoSplitProject, uploadImage } from 'mpc_api'
-import { Dispatch, SetStateAction, useContext, useId, useRef } from 'react'
+import { Dispatch, SetStateAction, useContext, useEffect, useId, useRef } from 'react'
 import { CardImage, FileEarmarkPlus, PlusCircle, Upload, XCircle } from 'react-bootstrap-icons'
 import Button from 'react-bootstrap/esm/Button'
 import Dropdown from 'react-bootstrap/esm/Dropdown'
@@ -15,6 +15,10 @@ import ImageSettingsModal from './ImageSettingsModal'
 import ProgressModal from './ProgressModal'
 import SuccessModal from './SuccessModal'
 import { ModalContext, TabContext } from './util'
+import type { ExternalMpcProjectOutcome } from '../bridgeProtocol.mjs'
+import type { Card as MpcCard } from '../types/card'
+
+interface ExternalCards { requestId: string; name: string; cards: MpcCard[] }
 
 interface AddButtonProps {
   onAddCards: (files: CardSide[], cards: Card[]) => void
@@ -104,9 +108,11 @@ interface UploadButtonProps {
   site: Site
   unit: Unit | undefined
   cards: Card[]
+  externalCards?: ExternalCards
+  onExternalResult: (requestId: string, result: ExternalMpcProjectOutcome) => void
 }
 
-const UploadButton = ({ site, unit, cards }: UploadButtonProps) => {
+const UploadButton = ({ site, unit, cards, externalCards, onExternalResult }: UploadButtonProps) => {
   const [_model, setModal, clearModal] = useContext(ModalContext)
   const [_tab, setTab] = useContext(TabContext)
 
@@ -219,13 +225,15 @@ const UploadButton = ({ site, unit, cards }: UploadButtonProps) => {
           ...card,
         })),
       }]
+      const urls = await createAutoSplitProject({
+        ...settings,
+        name: undefined,
+      }, data)
+      if (externalCards) onExternalResult(externalCards.requestId, { type: 'complete', urls })
       setModal(<SuccessModal
         message='Your images were successfully uploaded'
         projects={projects}
-        urls={await createAutoSplitProject({
-          ...settings,
-          name: undefined,
-        }, data)}
+        urls={urls}
         onLoadProject={() => setTab({
           id: 'project',
           projects: projects,
@@ -235,6 +243,7 @@ const UploadButton = ({ site, unit, cards }: UploadButtonProps) => {
       return
     } catch (e) {
       console.log(e)
+      if (externalCards) onExternalResult(externalCards.requestId, { type: 'failed', error: 'MPC could not finish creating the project. Review the helper error and retry.' })
       setModal(<ErrorModal
         error={e}
         onClose={clearModal}
@@ -251,6 +260,23 @@ const UploadButton = ({ site, unit, cards }: UploadButtonProps) => {
     onProjectUpload={onProjectUpload}
     onClose={clearModal}
   />)
+
+  useEffect(() => {
+    if (!externalCards) return
+    // Opening the helper's existing project-settings dialog is the second
+    // explicit confirmation point before artwork is uploaded to MPC.
+    setModal(<ImageSettingsModal
+      site={site}
+      unit={unit}
+      cards={externalCards.cards}
+      initialUploadProject
+      initialProjectName={externalCards.name}
+      projectOnly
+      onCardUpload={() => undefined}
+      onProjectUpload={onProjectUpload}
+      onClose={() => { onExternalResult(externalCards.requestId, { type: 'cancelled' }); clearModal() }}
+    />)
+  }, [externalCards])
 
   return (
     <Button variant='outline-primary' onClick={onClick} disabled={cards.length == 0}>
@@ -297,9 +323,11 @@ interface ImageTabToolbarProps {
   setCards: Dispatch<SetStateAction<Card[]>>
   unit?: Unit
   setUnit: Dispatch<SetStateAction<Unit | undefined>>
+  externalCards?: ExternalCards
+  onExternalResult: (requestId: string, result: ExternalMpcProjectOutcome) => void
 }
 
-const ImageTabToolbar = ({ site, setFiles, cards, setCards, unit, setUnit }: ImageTabToolbarProps) => {
+const ImageTabToolbar = ({ site, setFiles, cards, setCards, unit, setUnit, externalCards, onExternalResult }: ImageTabToolbarProps) => {
   const [_, setModal, clearModal] = useContext(ModalContext)
 
   const onAddCards = (newFiles: CardSide[], newCards: Card[]) => {
@@ -359,6 +387,8 @@ const ImageTabToolbar = ({ site, setFiles, cards, setCards, unit, setUnit }: Ima
         site={site}
         unit={unit}
         cards={cards}
+        externalCards={externalCards}
+        onExternalResult={onExternalResult}
       />
     </Stack>
   )
