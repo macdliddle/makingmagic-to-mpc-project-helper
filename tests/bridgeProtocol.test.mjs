@@ -8,7 +8,7 @@ import { installCardEditorBridge } from '../src/bridgeContentRuntime.mjs'
 const png = 'data:image/png;base64,AA=='
 const request = { channel: MPC_BRIDGE_MESSAGE, type: 'print-request', requestId: '8aa6e6d0-780d-4f4d-8f9d-4a4ca1c62015', name: 'Test Card', count: 1, frontDataUrl: png }
 
-test('Firefox injects only after a toolbar click and has no persistent Card Editor permission path', async () => {
+test('Firefox retains the toolbar fallback without permission-request APIs or unsafe click paths', async () => {
   const background = await readFile(new URL('../src/background.ts', import.meta.url), 'utf8')
   const actionHandler = await readFile(new URL('../src/firefoxAction.mjs', import.meta.url), 'utf8')
   const firefoxBranch = background.split('} else {', 1)[1]?.split('\n}\n\nif (!__FIREFOX__)', 1)[0] ?? ''
@@ -40,7 +40,7 @@ test('injected page bridge is idempotent and announces only a fixed trigger mess
     onMessage: { addListener: listener => runtimeListeners.push(listener) },
     sendMessage: async message => {
       healthChecks.push(message)
-      return { ready: true, extensionVersion: '2.1.7', bridgeProtocolVersion: 1 }
+      return { ready: true, extensionVersion: '2.1.8', bridgeProtocolVersion: 1 }
     },
   }
 
@@ -102,19 +102,27 @@ test('Card Editor bridge listener is injected at document_start and the MPC UI r
   assert.equal(mpcUiScript.matches.some(match => match.includes('makingmagic.ca')), false)
 })
 
-test('Firefox uses activeTab for user-initiated bridge injection and keeps MPC host access', async () => {
+test('Firefox auto-loads the bridge on local editor hosts while preserving exact runtime authorization', async () => {
   const sourceManifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'))
   const manifest = createFirefoxManifest(sourceManifest)
   const bridgeScript = manifest.content_scripts.find(script => script.js.includes('src/bridgeContent.ts'))
   const mpcScript = manifest.content_scripts.find(script => script.js.includes('src/content.tsx'))
 
-  assert.equal(bridgeScript, undefined)
+  assert.ok(bridgeScript)
+  assert.deepEqual(bridgeScript.matches, [
+    'http://127.0.0.1:4174/*',
+    'http://localhost:4174/*',
+    'http://127.0.0.1:5173/*',
+    'http://localhost:5173/*',
+  ])
   assert.ok(mpcScript)
   assert.ok(manifest.permissions.includes('scripting'))
   assert.ok(manifest.permissions.includes('activeTab'))
   assert.equal(Object.hasOwn(manifest, 'optional_host_permissions'), false)
   assert.ok(manifest.host_permissions.includes('https://www.makeplayingcards.com/*'))
-  assert.ok(manifest.host_permissions.every(permission => !permission.includes('127.0.0.1') && !permission.includes('localhost') && !permission.includes('makingmagic.ca')))
+  assert.ok(manifest.host_permissions.includes('http://127.0.0.1/*'))
+  assert.ok(manifest.host_permissions.includes('http://localhost/*'))
+  assert.ok(manifest.host_permissions.every(permission => !permission.includes('makingmagic.ca')))
   assert.ok(sourceManifest.host_permissions.includes('https://www.makeplayingcards.com/*'))
   assert.ok(sourceManifest.host_permissions.includes('http://127.0.0.1:4174/'))
 
@@ -125,7 +133,7 @@ test('Firefox uses activeTab for user-initiated bridge injection and keeps MPC h
       js: script.js.map(file => file.replace(/\.tsx?$/u, '.js')),
     })),
   })
-  assert.equal(transformed.content_scripts.some(script => script.js.includes('src/bridgeContent.js')), false)
+  assert.ok(transformed.content_scripts.some(script => script.js.includes('src/bridgeContent.js')))
   assert.ok(transformed.permissions.includes('activeTab'))
   assert.equal(Object.hasOwn(transformed, 'optional_host_permissions'), false)
 })
