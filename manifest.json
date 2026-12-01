@@ -42,8 +42,10 @@
         "http://localhost:4174/*",
         "http://127.0.0.1:5173/*",
         "http://localhost:5173/*",
-        "https://makingmagic.ca/*",
-        "https://www.makingmagic.ca/*"
+        "https://makingmagic.ca/tools/card-editor",
+        "https://makingmagic.ca/tools/card-editor/*",
+        "https://www.makingmagic.ca/tools/card-editor",
+        "https://www.makingmagic.ca/tools/card-editor/*"
       ],
       "js": [
         "src/bridgeContent.ts"

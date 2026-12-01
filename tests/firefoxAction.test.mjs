@@ -44,6 +44,15 @@ test('allowlisted Card Editor click injects only the bridge and reports waiting,
   assert.equal(calls.logs.some(([event]) => event === 'execute_script_resolved'), true)
 })
 
+test('toolbar click remains a fallback on the production editor route only', async () => {
+  const { calls, click } = fixture()
+  await click({ id: 49, url: 'https://makingmagic.ca/tools/card-editor/create/retro-frame' })
+  await click({ id: 50, url: 'https://makingmagic.ca/' })
+  assert.deepEqual(calls.injections, [{ target: { tabId: 49 }, files: ['src/bridgeContent.js'] }])
+  assert.equal(calls.badges.at(-1).text, '?')
+  assert.match(calls.titles.at(-1).title, /unsupported page/u)
+})
+
 test('disallowed and missing URLs show distinct feedback and never inject', async () => {
   const { calls, click } = fixture()
   await click({ id: 43, url: 'http://127.0.0.1:4175/' })
