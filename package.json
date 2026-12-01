@@ -1,7 +1,7 @@
 {
   "name": "mpc_project_helper",
   "private": true,
-  "version": "2.1.8",
+  "version": "2.1.7",
   "type": "module",
   "license": "ISC",
   "scripts": {
