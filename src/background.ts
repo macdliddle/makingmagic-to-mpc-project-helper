@@ -126,30 +126,16 @@ if (!__FIREFOX__) {
     })
   })
 } else {
-  // Firefox MV3 uses an event page and has no declarativeContent API.
-  const allowedOrigins = new Set([...MPC_SITE_ORIGINS, ...CARD_EDITOR_ORIGINS])
-  const updateAction = (tab: chrome.tabs.Tab) => {
-    if (tab.id === undefined) return
-    let allowed = false
-    try {
-      allowed = tab.url !== undefined && allowedOrigins.has(new URL(tab.url).origin)
-    } catch {
-      // Tabs such as about:blank have no supported site origin.
-    }
-    if (allowed) chrome.action.enable(tab.id)
-    else chrome.action.disable(tab.id)
-  }
-  chrome.action.disable()
-  chrome.tabs.query({}, tabs => tabs.forEach(updateAction))
-  chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-    updateAction(tab)
-  })
-  chrome.tabs.onActivated.addListener(({ tabId }) => {
-    chrome.tabs.get(tabId, tab => {
-      if (tab) {
-        updateAction(tab)
-      }
-    })
+  // Keep the toolbar action available: without Card Editor host permissions,
+  // Firefox may hide tab.url until the activeTab click grants temporary access.
+  // The click handler below is the authorization gate and injects only on the
+  // exact allowlisted Card Editor origin.
+  chrome.action.enable()
+  chrome.tabs.query({}, tabs => tabs.forEach(tab => {
+    if (tab.id !== undefined) chrome.action.enable(tab.id)
+  }))
+  chrome.tabs.onCreated.addListener(tab => {
+    if (tab.id !== undefined) chrome.action.enable(tab.id)
   })
 
   // activeTab grants temporary access for this tab only during the click.
