@@ -165,8 +165,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
     <Modal show centered onHide={onClose} className='mpc-project-settings-dialog'>
       <Modal.Header closeButton>
         <div>
-          <div className='mpc-settings-eyebrow'>PRINT CONFIGURATION</div>
-          <Modal.Title>{projectOnly ? 'Create MPC project' : 'Image upload'}</Modal.Title>
+          <Modal.Title>{projectOnly ? 'Create MPC Project' : 'Image upload'}</Modal.Title>
         </div>
       </Modal.Header>
       <Modal.Body>
