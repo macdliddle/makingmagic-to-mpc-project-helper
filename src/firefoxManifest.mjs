@@ -2,7 +2,7 @@ export function createFirefoxManifest(manifest) {
   const isBridgeContentScript = script => script.js?.some(file => /src\/bridgeContent\.(?:ts|js)$/u.test(file))
   const normalizeOriginPattern = value => value.replace(/\/?\*$/u, '').replace(/\/$/u, '')
   const bridgeScript = manifest.content_scripts?.find(isBridgeContentScript)
-  const localBridgeMatches = (bridgeScript?.matches ?? []).filter(value => {
+  const localBridgeGlobs = (bridgeScript?.matches ?? []).filter(value => {
     try {
       const url = new URL(value.replace(/\*.*$/u, ''))
       return url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname)
@@ -10,15 +10,14 @@ export function createFirefoxManifest(manifest) {
       return false
     }
   })
+  const localBridgeMatches = [...new Set(localBridgeGlobs.map(glob => `http://${new URL(glob).hostname}/*`))]
   const cardEditorOrigins = new Set((bridgeScript?.matches ?? []).map(normalizeOriginPattern))
   const { optional_host_permissions: _optionalHostPermissions, ...manifestWithoutOptionalHosts } = manifest
   return {
     ...manifestWithoutOptionalHosts,
     permissions: [...new Set([...(manifest.permissions ?? []), 'scripting', 'activeTab'])],
-    // Firefox match patterns cannot scope permissions by port. Grant the
-    // bridge access to loopback hosts so it can load automatically, while
-    // background.ts continues to authorize only the exact editor origins
-    // (currently localhost/127.0.0.1 on port 4174 or 5173).
+    // Firefox match patterns cannot specify ports. include_globs below limits
+    // automatic injection to the configured loopback URLs, including ports.
     host_permissions: [
       ...(manifest.host_permissions ?? []).filter(permission =>
         !cardEditorOrigins.has(normalizeOriginPattern(permission)) &&
@@ -30,7 +29,9 @@ export function createFirefoxManifest(manifest) {
     ],
     content_scripts: (manifest.content_scripts ?? []).flatMap(script => {
       if (!isBridgeContentScript(script)) return [script]
-      return localBridgeMatches.length ? [{ ...script, matches: localBridgeMatches }] : []
+      return localBridgeMatches.length
+        ? [{ ...script, matches: localBridgeMatches, include_globs: localBridgeGlobs }]
+        : []
     }),
   }
 }

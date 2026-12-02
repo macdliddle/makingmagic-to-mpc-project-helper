@@ -7,7 +7,7 @@ interface ErrorModalProps {
 }
 
 const ErrorModal = ({ error, onClose }: ErrorModalProps) => (
-  <Modal show centered>
+  <Modal show centered className='mpc-generic-dialog'>
     <Modal.Header>Error</Modal.Header>
     <Modal.Body style={{ whiteSpace: 'pre-wrap' }}>
       {`${error}`}

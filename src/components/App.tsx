@@ -32,6 +32,7 @@ const App = () => {
   }
   useEffect(() => {
     chrome.runtime.onMessage.addListener(onShow)
+    void chrome.runtime.sendMessage({ channel: MPC_BRIDGE_MESSAGE, type: 'mpc-helper-ready' }).catch(() => undefined)
     return () => chrome.runtime.onMessage.removeListener(onShow)
   }, [])
 

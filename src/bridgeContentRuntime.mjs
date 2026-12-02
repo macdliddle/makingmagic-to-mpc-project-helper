@@ -1,10 +1,12 @@
-import { isCardEditorBridgeProbe, isCardEditorPrintRequest, MPC_BRIDGE_MESSAGE } from './bridgeProtocol.mjs'
+import { CARD_EDITOR_ORIGINS, isCardEditorBridgeProbe, isCardEditorPrintRequest, MPC_BRIDGE_MESSAGE } from './bridgeProtocol.mjs'
 
-export function installCardEditorBridge({ windowRef, runtime, appOrigin = windowRef.location.origin }) {
+export function installCardEditorBridge({ windowRef, runtime, appOrigin = windowRef.location.origin, onDiagnostic = (_stage) => {} }) {
+  if (appOrigin !== windowRef.location.origin || !CARD_EDITOR_ORIGINS.has(appOrigin)) return
   const bridgeInstallMarker = '__MCC_MPC_HELPER_BRIDGE_INSTALLED__'
 
   if (!windowRef[bridgeInstallMarker]) {
     windowRef[bridgeInstallMarker] = true
+    onDiagnostic('content_script_started')
 
     runtime.onMessage.addListener(message => {
       if (message?.channel !== MPC_BRIDGE_MESSAGE || !['complete', 'cancelled', 'failed'].includes(message.type)) return
@@ -15,12 +17,14 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
       if (event.source !== windowRef || event.origin !== appOrigin || event.data?.channel !== MPC_BRIDGE_MESSAGE) return
 
       if (isCardEditorBridgeProbe(event.data)) {
+        onDiagnostic('page_probe_received')
         void runtime.sendMessage({
           channel: MPC_BRIDGE_MESSAGE,
           type: 'bridge-health-check',
           requestId: event.data.requestId,
         }).then(response => {
           if (!response?.ready) throw new Error('background_unavailable')
+          onDiagnostic('background_ready')
           windowRef.postMessage({
             channel: MPC_BRIDGE_MESSAGE,
             type: 'bridge-ready',
@@ -28,11 +32,14 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
             extensionVersion: response.extensionVersion,
             bridgeProtocolVersion: response.bridgeProtocolVersion,
           }, appOrigin)
-        }).catch(() => windowRef.postMessage({
-          channel: MPC_BRIDGE_MESSAGE,
-          type: 'bridge-unavailable',
-          requestId: event.data.requestId,
-        }, appOrigin))
+        }).catch(() => {
+          onDiagnostic('background_unavailable')
+          windowRef.postMessage({
+            channel: MPC_BRIDGE_MESSAGE,
+            type: 'bridge-unavailable',
+            requestId: event.data.requestId,
+          }, appOrigin)
+        })
         return
       }
 
@@ -64,4 +71,5 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
   // A repeated toolbar click re-announces the already-installed bridge. This
   // message is fixed-shape and contains no card data.
   windowRef.postMessage({ channel: MPC_BRIDGE_MESSAGE, type: 'bridge-injected' }, appOrigin)
+  onDiagnostic('bridge_injected_announced')
 }

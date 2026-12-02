@@ -34,11 +34,12 @@ const ImageList = ({ unit, files, cards, setCards }: ImageListProps) => {
   }
 
   return (
-    <Container className='flex-fill overflow-scroll p-0'>
+    <Container className='mpc-card-list flex-fill overflow-scroll p-0'>
       <DragDropContext onDragEnd={onDragEnd}>
         <Droppable droppableId='droppable'>
           {(provided) => (
             <ListGroup
+              className='mpc-card-list__items'
               {...provided.droppableProps}
               ref={provided.innerRef}
               as='ol'

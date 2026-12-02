@@ -2,11 +2,11 @@ import { CardSettings, Settings } from 'mpc_api'
 import React, { useEffect, useState } from 'react'
 import Alert from 'react-bootstrap/esm/Alert'
 import Button from 'react-bootstrap/esm/Button'
-import FloatingLabel from 'react-bootstrap/esm/FloatingLabel'
 import Form from 'react-bootstrap/esm/Form'
 import Modal from 'react-bootstrap/esm/Modal'
 import { Card } from '../types/card'
 import { CardStock, Finish, Packaging, PrintType, Site, Unit } from '../types/mpc'
+import { resolveDefaultCardStock } from '../defaultCardStock.mjs'
 
 
 interface ImageSettingsModalProps {
@@ -14,24 +14,30 @@ interface ImageSettingsModalProps {
   unit?: Unit
   cards: Card[]
   onCardUpload: (name: string, settings: CardSettings, cards: Card[]) => void
-  onProjectUpload: (settings: Settings, cards: Card[]) => void
+  onProjectUpload: (settings: Settings, cards: Card[], retryConfirmed?: boolean) => void
   onClose: () => void
   initialUploadProject?: boolean
   initialProjectName?: string
+  initialSettings?: Settings
+  resumeUncertain?: boolean
   projectOnly?: boolean
 }
 
-const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onProjectUpload, onClose, initialUploadProject = false, initialProjectName = '', projectOnly = false }: ImageSettingsModalProps) => {
-  const [unit, setUnit] = useState<Unit | undefined>(() => initialUnit ?? site.unitList[0])
-  const [name, setName] = useState<string>(initialProjectName)
+const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onProjectUpload, onClose, initialUploadProject = false, initialProjectName = '', initialSettings, resumeUncertain = false, projectOnly = false }: ImageSettingsModalProps) => {
+  const restoredUnit = initialSettings?.unit ? site.unitList.find(it => it.code === initialSettings.unit) : undefined
+  const initialUnitValue = restoredUnit ?? initialUnit ?? site.unitList[0]
+  const restoredStock = initialSettings?.cardStock
+    ? site.cardStockListByUnit(initialUnitValue).find(it => it.code === initialSettings.cardStock)
+    : undefined
+  const [unit, setUnit] = useState<Unit | undefined>(() => initialUnitValue)
+  const [name, setName] = useState<string>(() => initialSettings?.name ?? initialProjectName)
 
   const [uploadProject, setUploadProject] = useState(initialUploadProject)
-  const [cardStock, setCardStock] = useState<CardStock | undefined>(() => {
-    return initialUnit && site.cardStockListByUnit(initialUnit)[0]
-  })
-  const [printType, setPrintType] = useState<PrintType | undefined>()
-  const [finish, setFinish] = useState<Finish | undefined>()
-  const [packaging, setPackaging] = useState<Packaging | undefined>()
+  const [cardStock, setCardStock] = useState<CardStock | undefined>(() => restoredStock ?? resolveDefaultCardStock(site.cardStockListByUnit(initialUnitValue)))
+  const [printType, setPrintType] = useState<PrintType | undefined>(() => initialSettings?.printType ? site.printTypeListByCardStock(initialUnitValue, restoredStock ?? resolveDefaultCardStock(site.cardStockListByUnit(initialUnitValue))!).find(it => it.code === initialSettings.printType) : undefined)
+  const [finish, setFinish] = useState<Finish | undefined>(() => initialSettings?.finish ? site.finishListByCardStock(initialUnitValue, restoredStock ?? resolveDefaultCardStock(site.cardStockListByUnit(initialUnitValue))!).find(it => it.code === initialSettings.finish) : undefined)
+  const [packaging, setPackaging] = useState<Packaging | undefined>(() => initialSettings?.packaging ? site.packagingListByCardStock(initialUnitValue, restoredStock ?? resolveDefaultCardStock(site.cardStockListByUnit(initialUnitValue))!).find(it => it.code === initialSettings.packaging) : undefined)
+  const [retryAcknowledged, setRetryAcknowledged] = useState(false)
   const [cardSettings, setCardSettings] = useState<CardSettings | undefined>()
   const [projectSettings, setProjectSettings] = useState<Settings | undefined>()
 
@@ -77,7 +83,13 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
   }
 
   useEffect(() => {
-    setCardStock(unit ? site.cardStockListByUnit(unit)?.[0] : undefined)
+    setCardStock(current => {
+      if (!unit) return undefined
+      const available = site.cardStockListByUnit(unit)
+      return current && available.some(it => it.code === current.code)
+        ? current
+        : resolveDefaultCardStock(available)
+    })
   }, [unit])
 
   useEffect(() => {
@@ -150,13 +162,29 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
   const tooManyCards = unit ? count > unit.maxCards : false
 
   return (
-    <Modal show centered>
-      <Modal.Header>{projectOnly ? 'Create MPC Project' : 'Image Upload'}</Modal.Header>
+    <Modal show centered onHide={onClose} className='mpc-project-settings-dialog'>
+      <Modal.Header closeButton>
+        <div>
+          <div className='mpc-settings-eyebrow'>PRINT CONFIGURATION</div>
+          <Modal.Title>{projectOnly ? 'Create MPC project' : 'Image upload'}</Modal.Title>
+        </div>
+      </Modal.Header>
       <Modal.Body>
-        <div className='d-flex flex-column gap-2'>
-          <FloatingLabel controlId='floatingSelect1' label='Product'>
+        <p className='mpc-settings-intro'>Choose the product and print options. Your artwork is sent to MPC only after you confirm below.</p>
+        {resumeUncertain && <Alert variant='warning' className='mpc-resume-warning'>
+          The MPC page refreshed while the previous submission was in progress. This helper has not retried it. Check MPC Saved Projects before continuing; a retry could create a duplicate project.
+          <Form.Check
+            className='mt-3'
+            label='I checked MPC Saved Projects and want to retry this submission.'
+            checked={retryAcknowledged}
+            onChange={event => setRetryAcknowledged(event.currentTarget.checked)}
+          />
+        </Alert>}
+        <div className='mpc-settings-grid'>
+          <Form.Group controlId='mpc-product' className='mpc-settings-field mpc-settings-field--wide'>
+            <Form.Label>Product</Form.Label>
             <Form.Select aria-label='Product' value={unit?.code} onChange={onUnitChange}>
-              <optgroup label='Recomended'>
+              <optgroup label='Recommended'>
                 {site.unitList.filter(it => it.curated !== null).map(it => (
                   <option key={it.code} value={it.code}>{it.name}</option>
                 ))}
@@ -167,12 +195,14 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
                 ))}
               </optgroup>
             </Form.Select>
-          </FloatingLabel>
-          <FloatingLabel controlId='floatingText' label='Project Name'>
+          </Form.Group>
+          <Form.Group controlId='mpc-project-name' className='mpc-settings-field mpc-settings-field--wide'>
+            <Form.Label>Project name</Form.Label>
             <Form.Control aria-label='ProjectName' value={name} onChange={onNameChange} />
-          </FloatingLabel>
+          </Form.Group>
 
           {!projectOnly && <Form.Check
+            className='mpc-project-checkbox mpc-settings-field--wide'
             type='checkbox'
             name='upload'
             label='Also upload project?'
@@ -186,37 +216,42 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
                   As your project has more than {unit.maxCards} cards, it will automatically be split into multiple projects.
                 </Alert>
               )}
-              <FloatingLabel controlId='floatingSelect2' label='Card Stock'>
+              <Form.Group controlId='mpc-card-stock' className='mpc-settings-field'>
+                <Form.Label>Card stock</Form.Label>
                 <Form.Select aria-label='Card Stock' value={cardStock?.code} onChange={onCardStockChange}>
                   {unit && site.cardStockListByUnit(unit)
                     .map(it => <option key={it.code} value={it.code}>{it.name}</option>)
                   }
                 </Form.Select>
-              </FloatingLabel>
-              <FloatingLabel controlId='floatingSelect3' label='Print Type'>
+              </Form.Group>
+              <Form.Group controlId='mpc-print-type' className='mpc-settings-field'>
+                <Form.Label>Print type</Form.Label>
                 <Form.Select aria-label='Print Type' value={printType?.code} onChange={onPrintTypeChange}>
                   {unit && cardStock && site.printTypeListByCardStock(unit, cardStock)
                     .map(it => <option key={it.code} value={it.code}>{it.name}</option>)
                   }
                 </Form.Select>
-              </FloatingLabel>
-              <FloatingLabel controlId='floatingSelect4' label='Finish'>
+              </Form.Group>
+              <Form.Group controlId='mpc-finish' className='mpc-settings-field'>
+                <Form.Label>Finish</Form.Label>
                 <Form.Select aria-label='Finish' value={finish?.code} onChange={onFinishChange}>
                   {unit && cardStock && site.finishListByCardStock(unit, cardStock)
                     .map(it => <option key={it.code} value={it.code}>{it.name}</option>)
                   }
                 </Form.Select>
-              </FloatingLabel>
-              <FloatingLabel controlId='floatingSelect5' label='Packaging'>
+              </Form.Group>
+              <Form.Group controlId='mpc-packaging' className='mpc-settings-field'>
+                <Form.Label>Packaging</Form.Label>
                 <Form.Select aria-label='Packaging' value={packaging?.code} onChange={onPackagingChange}>
                   {unit && cardStock && site.packagingListByCardStock(unit, cardStock)
                     .map(it => <option key={it.code} value={it.code}>{it.name}</option>)
                   }
                 </Form.Select>
-              </FloatingLabel>
+              </Form.Group>
             </>
           )}
         </div>
+        <div className='mpc-settings-summary'><span>Selected cards</span><strong>{cards.length}</strong><span>Physical cards</span><strong>{count}</strong></div>
       </Modal.Body>
       <Modal.Footer>
         <Button variant='secondary' onClick={onClose}>Close</Button>
@@ -232,10 +267,10 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
         {uploadProject && (
           <Button
             variant='success'
-            onClick={() => onProjectUpload(projectSettings!, cards)}
-            disabled={!projectSettings}
+            onClick={() => onProjectUpload(projectSettings!, cards, retryAcknowledged)}
+            disabled={!projectSettings || (resumeUncertain && !retryAcknowledged)}
           >
-            {projectOnly ? 'Upload to MPC and create project' : 'Upload'}
+            {resumeUncertain ? 'Retry MPC submission' : projectOnly ? 'Upload to MPC and create project' : 'Upload'}
           </Button>
         )}
       </Modal.Footer>

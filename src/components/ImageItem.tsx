@@ -1,8 +1,7 @@
 import { Draggable } from '@hello-pangea/dnd'
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { CheckLg, ExclamationTriangle, GripVertical, Trash } from 'react-bootstrap-icons'
 import Button from 'react-bootstrap/esm/Button'
-import FloatingLabel from 'react-bootstrap/esm/FloatingLabel'
 import Form from 'react-bootstrap/esm/Form'
 import ListGroup from 'react-bootstrap/esm/ListGroup'
 import OverlayTrigger from 'react-bootstrap/esm/OverlayTrigger'
@@ -45,14 +44,8 @@ const ImageDetails = ({ cardSide, unit, size, goodColor, badColor }: ImageDetail
 }
 
 const getItemStyle = (isDragging: boolean, draggableStyle: any): React.CSSProperties => ({
-  display: 'flex',
   userSelect: 'none',
-  padding: 16,
   opacity: isDragging ? 0.5 : 1,
-  borderTopWidth: 1,
-  borderRadius: 0,
-  gap: 4,
-
   ...draggableStyle,
 })
 
@@ -66,6 +59,18 @@ interface ImageItemProps {
 }
 
 const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemProps) => {
+  const [previewUrl, setPreviewUrl] = useState('')
+
+  useEffect(() => {
+    if (!item.front?.file) {
+      setPreviewUrl('')
+      return
+    }
+    const url = URL.createObjectURL(item.front.file)
+    setPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [item.front?.file])
+
   const onFrontChange = (event: React.FormEvent<HTMLSelectElement>) => {
     onChange(index, {
       ...item,
@@ -97,41 +102,49 @@ const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemP
           ref={provided.innerRef}
           {...provided.draggableProps}
           {...provided.dragHandleProps}
+          className='mpc-card-row'
           style={getItemStyle(
             snapshot.isDragging,
             provided.draggableProps.style,
           )}
         >
-          <GripVertical className='align-self-center' />
-          <div className='align-self-center text-end p-2' style={{ minWidth: 30 }}>{index + 1}</div>
-          <FloatingLabel controlId='floatingSelect1' label='Front' className='flex-fill'>
-            <Form.Select aria-label='Front' value={item.front?.id} onChange={onFrontChange}>
-              <option key={''} value=''>Empty</option>
-              {files.map(cardSide => (
-                <option key={cardSide.id} value={cardSide.id}>{cardSide.file.name}</option>)
-              )}
-            </Form.Select>
-          </FloatingLabel>
-          <ImageDetails cardSide={item.front} unit={unit} size={24} goodColor='green' badColor='red' />
-          <FloatingLabel controlId='floatingSelect2' label='Back' className='flex-fill'>
-            <Form.Select aria-label='Back' value={item.back?.id} onChange={onBackChange}>
-              <option key={''} value=''>Empty</option>
-              {files.map(cardSide => (
-                <option key={cardSide.id} value={cardSide.id}>{cardSide.file.name}</option>)
-              )}
-            </Form.Select>
-          </FloatingLabel>
-          <ImageDetails cardSide={item.back} unit={unit} size={24} goodColor='green' badColor='red' />
-          <FloatingLabel controlId='floatingCount' label='Count' style={{ width: 80 }}>
-            <Form.Control
-              required
-              type='number'
-              placeholder='Count'
-              value={item.count}
-              onChange={onCountChange}
-            />
-          </FloatingLabel>
-          <Button variant='outline-primary' onClick={() => onDelete(index)}>
+          <GripVertical className='mpc-card-row__grip' aria-label='Drag to reorder card' />
+          <div className='mpc-image-item__preview' aria-label={`Preview for card ${index + 1}`}>
+            {previewUrl ? <img src={previewUrl} alt={`Front preview: ${item.front?.file.name ?? `card ${index + 1}`}`} /> : <span>No front image</span>}
+          </div>
+          <div className='mpc-card-row__content'>
+            <div className='mpc-card-row__heading'>
+              <span>Card {index + 1}</span>
+              <strong title={item.front?.file.name ?? 'No front image'}>{item.front?.file.name ?? 'Choose front artwork'}</strong>
+            </div>
+            <div className='mpc-card-row__fields'>
+              <Form.Group controlId={`mpc-front-${item.id}`} className='mpc-card-field'>
+                <Form.Label>Front artwork</Form.Label>
+                <div className='mpc-card-field__control'>
+                  <Form.Select aria-label={`Front artwork for card ${index + 1}`} value={item.front?.id ?? ''} onChange={onFrontChange}>
+                    <option value=''>Empty</option>
+                    {files.map(cardSide => <option key={cardSide.id} value={cardSide.id}>{cardSide.file.name}</option>)}
+                  </Form.Select>
+                  <ImageDetails cardSide={item.front} unit={unit} size={19} goodColor='#8fd19c' badColor='#f0a66b' />
+                </div>
+              </Form.Group>
+              <Form.Group controlId={`mpc-back-${item.id}`} className='mpc-card-field'>
+                <Form.Label>Back artwork</Form.Label>
+                <div className='mpc-card-field__control'>
+                  <Form.Select aria-label={`Back artwork for card ${index + 1}`} value={item.back?.id ?? ''} onChange={onBackChange}>
+                    <option value=''>No back</option>
+                    {files.map(cardSide => <option key={cardSide.id} value={cardSide.id}>{cardSide.file.name}</option>)}
+                  </Form.Select>
+                  <ImageDetails cardSide={item.back} unit={unit} size={19} goodColor='#8fd19c' badColor='#f0a66b' />
+                </div>
+              </Form.Group>
+              <Form.Group controlId={`mpc-count-${item.id}`} className='mpc-card-field mpc-card-field--quantity'>
+                <Form.Label>Copies</Form.Label>
+                <Form.Control required type='number' min='1' value={item.count} onChange={onCountChange} />
+              </Form.Group>
+            </div>
+          </div>
+          <Button className='mpc-card-row__remove' variant='outline-primary' aria-label={`Remove card ${index + 1}`} onClick={() => onDelete(index)}>
             <Trash />
           </Button>
         </ListGroup.Item>

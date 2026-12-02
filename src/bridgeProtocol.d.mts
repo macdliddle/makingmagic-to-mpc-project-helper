@@ -4,9 +4,10 @@ export type ExternalMpcPrintRequest = {
   requestId: string
   name: string
   count: number
-  frontDataUrl: string
+  frontDataUrl?: string
   backDataUrl?: string
-  cards?: Array<{ name: string; count: number; frontDataUrl: string; backDataUrl?: string }>
+  assets?: Array<{ id: string; dataUrl: string }>
+  cards?: Array<{ name: string; count: number; frontAssetId: string; backAssetId: string } | { name: string; count: number; frontDataUrl: string; backDataUrl?: string }>
 }
 
 export type ExternalMpcProjectResult =

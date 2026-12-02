@@ -53,27 +53,39 @@ export function decodePngDataUrl(value) {
 
 export function isCardEditorPrintRequest(value) {
   if (!value || typeof value !== 'object') return false
-  const legacyCardValid = typeof value.name === 'string'
-    && value.name.trim().length > 0
-    && value.name.length <= 32
-    && Number.isInteger(value.count)
-    && value.count >= 1
-    && value.count <= 500
-    && isPngDataUrl(value.frontDataUrl)
-    && (value.backDataUrl === undefined || isPngDataUrl(value.backDataUrl))
   const cards = Array.isArray(value.cards) ? value.cards : null
-  const cardsValid = cards !== null && cards.length >= 1 && cards.length <= 100 && cards.every(card =>
+  const assets = Array.isArray(value.assets) ? value.assets : null
+  const assetMap = new Map()
+  const assetsValid = assets !== null && assets.length >= 1 && assets.length <= 1008 && assets.every(asset => {
+    if (!asset || typeof asset.id !== 'string' || asset.id.length < 1 || asset.id.length > 200 || assetMap.has(asset.id) || !isPngDataUrl(asset.dataUrl)) return false
+    assetMap.set(asset.id, asset.dataUrl)
+    return true
+  })
+  const referencedAssetIds = new Set()
+  const normalizedCardsValid = cards !== null && cards.length >= 1 && cards.length <= 504 && assetsValid && cards.every(card => {
+    if (!card || typeof card.name !== 'string' || card.name.trim().length < 1 || card.name.length > 120
+      || !Number.isInteger(card.count) || card.count < 1 || card.count > 504
+      || !assetMap.has(card.frontAssetId) || !assetMap.has(card.backAssetId)) return false
+    referencedAssetIds.add(card.frontAssetId)
+    referencedAssetIds.add(card.backAssetId)
+    return true
+  }) && referencedAssetIds.size === assetMap.size
+  const legacyCardValid = typeof value.name === 'string' && value.name.trim().length > 0 && value.name.length <= 32
+    && Number.isInteger(value.count) && value.count >= 1 && value.count <= 500
+    && isPngDataUrl(value.frontDataUrl) && (value.backDataUrl === undefined || isPngDataUrl(value.backDataUrl))
+  const legacyCardsValid = cards !== null && cards.length >= 1 && cards.length <= 100 && cards.every(card =>
     card && typeof card.name === 'string' && card.name.trim().length > 0 && card.name.length <= 120
     && Number.isInteger(card.count) && card.count >= 1 && card.count <= 500
-    && isPngDataUrl(card.frontDataUrl)
-    && (card.backDataUrl === undefined || isPngDataUrl(card.backDataUrl)))
-  const totalImageBytes = cardsValid
-    ? cards.reduce((sum, card) => sum + Math.floor((card.frontDataUrl.length - card.frontDataUrl.indexOf(',') - 1) * 3 / 4) + (card.backDataUrl ? Math.floor((card.backDataUrl.length - card.backDataUrl.indexOf(',') - 1) * 3 / 4) : 0), 0)
-    : Math.floor((String(value.frontDataUrl ?? '').length - String(value.frontDataUrl ?? '').indexOf(',') - 1) * 3 / 4) + (value.backDataUrl ? Math.floor((value.backDataUrl.length - value.backDataUrl.indexOf(',') - 1) * 3 / 4) : 0)
-  return value.channel === MPC_BRIDGE_MESSAGE
-    && value.type === 'print-request'
-    && isUuid(value.requestId)
-    && (cardsValid || legacyCardValid)
+    && isPngDataUrl(card.frontDataUrl) && (card.backDataUrl === undefined || isPngDataUrl(card.backDataUrl)))
+  const totalImageBytes = normalizedCardsValid
+    ? [...assetMap.values()].reduce((sum, dataUrl) => sum + Math.floor((dataUrl.length - dataUrl.indexOf(',') - 1) * 3 / 4), 0)
+    : legacyCardsValid
+      ? cards.reduce((sum, card) => sum + Math.floor((card.frontDataUrl.length - card.frontDataUrl.indexOf(',') - 1) * 3 / 4) + (card.backDataUrl ? Math.floor((card.backDataUrl.length - card.backDataUrl.indexOf(',') - 1) * 3 / 4) : 0), 0)
+      : Math.floor((String(value.frontDataUrl ?? '').length - String(value.frontDataUrl ?? '').indexOf(',') - 1) * 3 / 4) + (value.backDataUrl ? Math.floor((String(value.backDataUrl).length - String(value.backDataUrl).indexOf(',') - 1) * 3 / 4) : 0)
+  const physicalCount = normalizedCardsValid ? cards.reduce((sum, card) => sum + card.count, 0) : 0
+  return value.channel === MPC_BRIDGE_MESSAGE && value.type === 'print-request' && isUuid(value.requestId)
+    && (normalizedCardsValid || legacyCardsValid || legacyCardValid)
+    && (!normalizedCardsValid || (Number.isInteger(value.count) && value.count === physicalCount && physicalCount <= 504))
     && totalImageBytes <= MAX_TOTAL_IMAGE_BYTES
 }
 
