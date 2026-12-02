@@ -29,9 +29,9 @@ test('external Card Editor handoff focuses the MPC tab and returns focus to Card
   const background = await readFile(new URL('../src/background.ts', import.meta.url), 'utf8')
   assert.match(background, /chrome\.windows\.update\(tab\.windowId, \{ focused: true \}\)/u)
   assert.match(background, /chrome\.tabs\.update\(tab\.id!, \{ active: true \}\)/u)
-  assert.ok(background.indexOf('await focusMpcTab(target)') < background.indexOf('await sendToMpcWhenReady(targetTabId'))
+  assert.ok(background.indexOf('await focusMpcTab(target)') < background.indexOf('await persistPendingRequest(pending)'))
   assert.match(background, /mpc_tab_focused/u)
-  assert.match(background, /card_editor_focus_failed/u)
+  assert.match(background, /mpc_tab_focus_failed/u)
 })
 
 test('external handoff opens a focused MPC popup when no supported MPC tab exists', async () => {
@@ -141,8 +141,11 @@ test('Card Editor bridge listener is injected at document_start and the MPC UI r
   const manifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'))
   const bridgeScript = manifest.content_scripts.find(script => script.js.includes('src/bridgeContent.ts'))
   const mpcUiScript = manifest.content_scripts.find(script => script.js.includes('src/content.tsx'))
+  const mpcLoadingScript = manifest.content_scripts.find(script => script.js.includes('src/mpcLoadingOverlay.ts'))
 
   assert.equal(bridgeScript.run_at, 'document_start')
+  assert.equal(mpcLoadingScript.run_at, 'document_start')
+  assert.deepEqual(mpcLoadingScript.matches, mpcUiScript.matches)
   assert.deepEqual(bridgeScript.matches, [
     'http://127.0.0.1:4174/*',
     'http://localhost:4174/*',
@@ -153,6 +156,28 @@ test('Card Editor bridge listener is injected at document_start and the MPC UI r
   ])
   assert.equal(mpcUiScript.run_at, undefined)
   assert.equal(mpcUiScript.matches.some(match => match.includes('makingmagic.ca')), false)
+})
+
+test('MPC page shows an early loading overlay and the project settings keep confirmation beside card counts', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'))
+  const background = await readFile(new URL('../src/background.ts', import.meta.url), 'utf8')
+  const overlay = await readFile(new URL('../src/mpcLoadingOverlay.ts', import.meta.url), 'utf8')
+  const settings = await readFile(new URL('../src/components/ImageSettingsModal.tsx', import.meta.url), 'utf8')
+  const styles = await readFile(new URL('../src/components/App.css', import.meta.url), 'utf8')
+  const earlyScript = manifest.content_scripts.find(script => script.js.includes('src/mpcLoadingOverlay.ts'))
+
+  assert.equal(earlyScript.run_at, 'document_start')
+  assert.match(background, /type: 'show-project-loading'/u)
+  assert.match(background, /message\.type === 'mpc-page-loading-ready'/u)
+  assert.match(overlay, /Opening MPC and preparing your selected cards/u)
+  assert.match(overlay, /mpc-page-loading-ready/u)
+  assert.match(settings, /mpc-settings-summary/u)
+  assert.match(settings, /Selected cards/u)
+  assert.match(settings, /Physical cards/u)
+  assert.doesNotMatch(settings, /<Modal\.Footer/u)
+  assert.match(settings, /mpc-settings-control--valid/u)
+  assert.match(styles, /\.mpc-settings-field--recommended \.form-select/u)
+  assert.match(styles, /grid-template-columns:repeat\(2,max-content\)/u)
 })
 
 test('Firefox auto-loads the bridge on local editor hosts while preserving exact runtime authorization', async () => {

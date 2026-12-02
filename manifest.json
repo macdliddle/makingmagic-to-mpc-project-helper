@@ -33,6 +33,18 @@
         "https://www.printerstudio.com.hk/*"
       ],
       "js": [
+        "src/mpcLoadingOverlay.ts"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.makeplayingcards.com/*",
+        "https://www.printerstudio.co.uk/*",
+        "https://www.printerstudio.com/*",
+        "https://www.printerstudio.com.hk/*"
+      ],
+      "js": [
         "src/content.tsx"
       ]
     },
@@ -61,7 +73,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "bootstrap.min.css"
+        "bootstrap.min.css",
+        "mpc-loading.css"
       ],
       "matches": [
         "https://www.makeplayingcards.com/*",

@@ -185,7 +185,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
           />
         </Alert>}
         <div className='mpc-settings-grid'>
-          <Form.Group controlId='mpc-product' className='mpc-settings-field mpc-settings-field--wide'>
+          <Form.Group controlId='mpc-product' className={`mpc-settings-field mpc-settings-field--wide${unit?.code === recommendedUnit?.code ? ' mpc-settings-field--recommended' : ''}`}>
             <Form.Label>Product</Form.Label>
             <Form.Select aria-label='Product' value={unit?.code} onChange={onUnitChange}>
               <optgroup label='Recommended'>
@@ -202,7 +202,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
           </Form.Group>
           <Form.Group controlId='mpc-project-name' className='mpc-settings-field mpc-settings-field--wide'>
             <Form.Label>Project name</Form.Label>
-            <Form.Control aria-label='ProjectName' value={name} onChange={onNameChange} />
+            <Form.Control className={name.trim().length > 3 ? 'mpc-settings-control--valid' : ''} aria-label='ProjectName' value={name} onChange={onNameChange} />
           </Form.Group>
 
           {!projectOnly && <Form.Check
@@ -220,7 +220,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
                   As your project has more than {unit.maxCards} cards, it will automatically be split into multiple projects.
                 </Alert>
               )}
-              <Form.Group controlId='mpc-card-stock' className='mpc-settings-field'>
+              <Form.Group controlId='mpc-card-stock' className={`mpc-settings-field${cardStock?.code === DEFAULT_MPC_CARD_STOCK_CODE ? ' mpc-settings-field--recommended' : ''}`}>
                 <Form.Label>Card stock</Form.Label>
                 <Form.Select aria-label='Card Stock' value={cardStock?.code} onChange={onCardStockChange}>
                   {unit && site.cardStockListByUnit(unit)
@@ -228,7 +228,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
                   }
                 </Form.Select>
               </Form.Group>
-              <Form.Group controlId='mpc-print-type' className='mpc-settings-field'>
+              <Form.Group controlId='mpc-print-type' className={`mpc-settings-field${/full color print/i.test(printType?.name ?? '') ? ' mpc-settings-field--recommended' : ''}`}>
                 <Form.Label>Print type</Form.Label>
                 <Form.Select aria-label='Print Type' value={printType?.code} onChange={onPrintTypeChange}>
                   {unit && cardStock && site.printTypeListByCardStock(unit, cardStock)
@@ -236,7 +236,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
                   }
                 </Form.Select>
               </Form.Group>
-              <Form.Group controlId='mpc-finish' className='mpc-settings-field'>
+              <Form.Group controlId='mpc-finish' className={`mpc-settings-field${/mpc game card finish/i.test(finish?.name ?? '') ? ' mpc-settings-field--recommended' : ''}`}>
                 <Form.Label>Finish</Form.Label>
                 <Form.Select aria-label='Finish' value={finish?.code} onChange={onFinishChange}>
                   {unit && cardStock && site.finishListByCardStock(unit, cardStock)
@@ -244,7 +244,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
                   }
                 </Form.Select>
               </Form.Group>
-              <Form.Group controlId='mpc-packaging' className='mpc-settings-field'>
+              <Form.Group controlId='mpc-packaging' className={`mpc-settings-field${/shrink-wrapped/i.test(packaging?.name ?? '') ? ' mpc-settings-field--recommended' : ''}`}>
                 <Form.Label>Packaging</Form.Label>
                 <Form.Select aria-label='Packaging' value={packaging?.code} onChange={onPackagingChange}>
                   {unit && cardStock && site.packagingListByCardStock(unit, cardStock)
@@ -255,29 +255,12 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
             </>
           )}
         </div>
-        <div className='mpc-settings-summary'><span>Selected cards</span><strong>{cards.length}</strong><span>Physical cards</span><strong>{count}</strong></div>
+        <div className='mpc-settings-summary'>
+          <span>Selected cards</span><strong>{cards.length}</strong><span aria-hidden='true'>/</span><span>Physical cards</span><strong>{count}</strong>
+          {!uploadProject && !projectOnly && <Button variant='success' onClick={() => onCardUpload(name, cardSettings!, cards)} disabled={!cardSettings}>Upload</Button>}
+          {uploadProject && <Button variant='success' onClick={() => onProjectUpload(projectSettings!, cards, retryAcknowledged)} disabled={!projectSettings || (resumeUncertain && !retryAcknowledged)}>{resumeUncertain ? 'Retry MPC submission' : projectOnly ? 'Upload to MPC and create project' : 'Upload'}</Button>}
+        </div>
       </Modal.Body>
-      <Modal.Footer>
-        <Button variant='secondary' onClick={onClose}>Close</Button>
-        {!uploadProject && !projectOnly && (
-          <Button
-            variant='success'
-            onClick={() => onCardUpload(name, cardSettings!, cards)}
-            disabled={!cardSettings}
-          >
-            {projectOnly ? 'Upload to MPC and create project' : 'Upload'}
-          </Button>
-        )}
-        {uploadProject && (
-          <Button
-            variant='success'
-            onClick={() => onProjectUpload(projectSettings!, cards, retryAcknowledged)}
-            disabled={!projectSettings || (resumeUncertain && !retryAcknowledged)}
-          >
-            {resumeUncertain ? 'Retry MPC submission' : projectOnly ? 'Upload to MPC and create project' : 'Upload'}
-          </Button>
-        )}
-      </Modal.Footer>
     </Modal>
   )
 }

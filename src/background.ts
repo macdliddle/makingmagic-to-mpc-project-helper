@@ -148,6 +148,8 @@ function expireBridgeRequest(requestId: string, error: string) {
   if (!pending) return
   pendingBridgeRequests.delete(requestId)
   clearTimeout(pending.timeout)
+  void sendToMpcWhenReady(pending.mpcTabId, { channel: MPC_BRIDGE_MESSAGE, type: 'dismiss-project-loading', requestId })
+    .catch(storageError => debug('mpc_project_loading_dismiss_failed', { requestId, error: safeDiagnosticError(storageError) }))
   void pendingRequestStore.delete(requestId).catch(storageError => debug('pending_request_cleanup_failed', { requestId, error: safeDiagnosticError(storageError) }))
   deliverToApp(pending.appTabId, pending.appOrigin, {
     channel: MPC_BRIDGE_MESSAGE,
@@ -183,6 +185,22 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
       .catch(error => {
         debug('pending_request_restore_lookup_failed', { tabId, error: safeDiagnosticError(error) })
         sendResponse({ ready: false })
+      })
+    return true
+  }
+
+  if (message.type === 'mpc-page-loading-ready') {
+    const tabId = sender.tab?.id
+    const origin = getOrigin(sender.url)
+    if (tabId === undefined || !MPC_SITE_ORIGINS.has(origin)) {
+      sendResponse({ active: false })
+      return
+    }
+    void pendingRequestStore.findForMpcTab(tabId)
+      .then(pending => sendResponse(pending ? { active: true, requestId: pending.requestId } : { active: false }))
+      .catch(error => {
+        debug('loading_overlay_lookup_failed', { tabId, error: safeDiagnosticError(error) })
+        sendResponse({ active: false })
       })
     return true
   }
@@ -335,6 +353,9 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
       })
       try {
         await persistPendingRequest(pending)
+        void sendToMpcWhenReady(targetTabId, { channel: MPC_BRIDGE_MESSAGE, type: 'show-project-loading', requestId: pending.requestId })
+          .then(() => debug('mpc_project_loading_shown', { tabId: targetTabId, requestId: pending.requestId }))
+          .catch(error => debug('mpc_project_loading_show_failed', { tabId: targetTabId, requestId: pending.requestId, error: safeDiagnosticError(error) }))
         sendResponse({ accepted: true, transferStarted: true })
       } catch {
         pendingBridgeRequests.delete(message.requestId)

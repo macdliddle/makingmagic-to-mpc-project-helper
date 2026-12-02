@@ -45,7 +45,7 @@ const CardPreviewModal = ({ site, unit: initialUnit, cards, onClose }: CardPrevi
         </Form.Group>
       </Modal.Header>
       <Modal.Body className='d-flex flex-column gap-2 justify-content-between overflow-hidden'>
-        {unit && <div className='d-flex flex-fill flex-wrap gap-2 overflow-scroll'>
+        {unit && <div className='mpc-preview-cards'>
           {cards.flatMap(e => Array<Card>(e.count).fill(e)).map((it, index) => <CardPreview
             key={index}
             height={unit.height}
