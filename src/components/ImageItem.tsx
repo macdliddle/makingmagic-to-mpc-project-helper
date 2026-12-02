@@ -90,7 +90,7 @@ const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemP
     })
   }
 
-  const onCountChange = (event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const onCountChange = (event: React.FormEvent<HTMLSelectElement>) => {
     const value = parseInt(event.currentTarget.value)
     if (isNaN(value)) return
 
@@ -144,15 +144,14 @@ const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemP
               </Form.Group>
             </div>
           </div>
-          <Form.Group controlId={`mpc-count-${item.id}`} className='mpc-card-field mpc-card-field--quantity' aria-label={`Copies for card ${index + 1}`}>
-            <span className='mpc-card-row__quantity-control'>
-            <Form.Control required aria-label={`Copies for card ${index + 1}`} type='number' min='1' value={item.count} onChange={onCountChange} />
-            <span className='mpc-card-row__quantity-suffix'>x</span>
-            </span>
-          </Form.Group>
-          <Button className='mpc-card-row__remove' variant='outline-primary' aria-label={`Remove card ${index + 1}`} onClick={() => onDelete(index)}>
-            <Trash />
-          </Button>
+          <div className='mpc-card-row__actions'>
+            <Button className='mpc-card-row__remove' variant='outline-primary' aria-label={`Remove card ${index + 1}`} onClick={() => onDelete(index)}><Trash /></Button>
+            <Form.Group controlId={`mpc-count-${item.id}`} className='mpc-card-field mpc-card-field--quantity'>
+              <Form.Select aria-label={`Quantity for card ${index + 1}`} value={item.count} onChange={onCountChange}>
+                {Array.from({ length: 36 }, (_, quantityIndex) => quantityIndex + 1).map(quantity => <option key={quantity} value={quantity}>{quantity}x</option>)}
+              </Form.Select>
+            </Form.Group>
+          </div>
         </ListGroup.Item>
       )}
     </Draggable>

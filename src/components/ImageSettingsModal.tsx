@@ -6,7 +6,7 @@ import Form from 'react-bootstrap/esm/Form'
 import Modal from 'react-bootstrap/esm/Modal'
 import { Card } from '../types/card'
 import { CardStock, Finish, Packaging, PrintType, Site, Unit } from '../types/mpc'
-import { resolveDefaultCardStock } from '../defaultCardStock.mjs'
+import { DEFAULT_MPC_CARD_STOCK_CODE, resolveDefaultCardStock } from '../defaultCardStock.mjs'
 
 
 interface ImageSettingsModalProps {
@@ -25,18 +25,23 @@ interface ImageSettingsModalProps {
 
 const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onProjectUpload, onClose, initialUploadProject = false, initialProjectName = '', initialSettings, resumeUncertain = false, projectOnly = false }: ImageSettingsModalProps) => {
   const restoredUnit = initialSettings?.unit ? site.unitList.find(it => it.code === initialSettings.unit) : undefined
-  const initialUnitValue = restoredUnit ?? initialUnit ?? site.unitList[0]
+  const recommendedUnit = site.unitList.find(it => it.code === 'C380050185D1C1AF') ?? site.unitList[0]
+  const initialUnitValue = restoredUnit ?? (projectOnly ? recommendedUnit : initialUnit ?? recommendedUnit)
   const restoredStock = initialSettings?.cardStock
     ? site.cardStockListByUnit(initialUnitValue).find(it => it.code === initialSettings.cardStock)
     : undefined
+  const initialStock = restoredStock ?? resolveDefaultCardStock(site.cardStockListByUnit(initialUnitValue))
+  const initialPrintTypes = initialUnitValue && initialStock ? site.printTypeListByCardStock(initialUnitValue, initialStock) : []
+  const initialFinishes = initialUnitValue && initialStock ? site.finishListByCardStock(initialUnitValue, initialStock) : []
+  const initialPackaging = initialUnitValue && initialStock ? site.packagingListByCardStock(initialUnitValue, initialStock) : []
   const [unit, setUnit] = useState<Unit | undefined>(() => initialUnitValue)
   const [name, setName] = useState<string>(() => initialSettings?.name ?? initialProjectName)
 
   const [uploadProject, setUploadProject] = useState(initialUploadProject)
-  const [cardStock, setCardStock] = useState<CardStock | undefined>(() => restoredStock ?? resolveDefaultCardStock(site.cardStockListByUnit(initialUnitValue)))
-  const [printType, setPrintType] = useState<PrintType | undefined>(() => initialSettings?.printType ? site.printTypeListByCardStock(initialUnitValue, restoredStock ?? resolveDefaultCardStock(site.cardStockListByUnit(initialUnitValue))!).find(it => it.code === initialSettings.printType) : undefined)
-  const [finish, setFinish] = useState<Finish | undefined>(() => initialSettings?.finish ? site.finishListByCardStock(initialUnitValue, restoredStock ?? resolveDefaultCardStock(site.cardStockListByUnit(initialUnitValue))!).find(it => it.code === initialSettings.finish) : undefined)
-  const [packaging, setPackaging] = useState<Packaging | undefined>(() => initialSettings?.packaging ? site.packagingListByCardStock(initialUnitValue, restoredStock ?? resolveDefaultCardStock(site.cardStockListByUnit(initialUnitValue))!).find(it => it.code === initialSettings.packaging) : undefined)
+  const [cardStock, setCardStock] = useState<CardStock | undefined>(() => initialStock)
+  const [printType, setPrintType] = useState<PrintType | undefined>(() => initialPrintTypes.find(it => it.code === initialSettings?.printType) ?? initialPrintTypes.find(it => /full color print/i.test(it.name)) ?? initialPrintTypes[0])
+  const [finish, setFinish] = useState<Finish | undefined>(() => initialFinishes.find(it => it.code === initialSettings?.finish) ?? initialFinishes.find(it => /mpc game card finish/i.test(it.name)) ?? initialFinishes[0])
+  const [packaging, setPackaging] = useState<Packaging | undefined>(() => initialPackaging.find(it => it.code === initialSettings?.packaging) ?? initialPackaging.find(it => /shrink-wrapped/i.test(it.name)) ?? initialPackaging[0])
   const [retryAcknowledged, setRetryAcknowledged] = useState(false)
   const [cardSettings, setCardSettings] = useState<CardSettings | undefined>()
   const [projectSettings, setProjectSettings] = useState<Settings | undefined>()
@@ -94,13 +99,13 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
 
   useEffect(() => {
     const printTypeList = unit && cardStock && site.printTypeListByCardStock(unit, cardStock)
-    setPrintType(printTypeList?.find(it => it.code == printType?.code) ?? printTypeList?.[0])
+    setPrintType(printTypeList?.find(it => it.code == printType?.code) ?? printTypeList?.find(it => /full color print/i.test(it.name)) ?? printTypeList?.[0])
 
     const finishList = unit && cardStock && site.finishListByCardStock(unit, cardStock)
-    setFinish(finishList?.find(it => it.code == finish?.code) ?? finishList?.[0])
+    setFinish(finishList?.find(it => it.code == finish?.code) ?? finishList?.find(it => /mpc game card finish/i.test(it.name)) ?? finishList?.[0])
 
     const packagingList = unit && cardStock && site.packagingListByCardStock(unit, cardStock)
-    setPackaging(packagingList?.find(it => it.code == packaging?.code) ?? packagingList?.[0])
+    setPackaging(packagingList?.find(it => it.code == packaging?.code) ?? packagingList?.find(it => /shrink-wrapped/i.test(it.name)) ?? packagingList?.[0])
   }, [cardStock])
 
   useEffect(() => {
@@ -165,7 +170,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
     <Modal show centered onHide={onClose} className='mpc-project-settings-dialog'>
       <Modal.Header closeButton>
         <div>
-          <Modal.Title>{projectOnly ? 'Create MPC Project' : 'Image upload'}</Modal.Title>
+          <Modal.Title>{projectOnly ? 'Submit MPC Project' : 'Image upload'}</Modal.Title>
         </div>
       </Modal.Header>
       <Modal.Body>
@@ -185,12 +190,12 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
             <Form.Select aria-label='Product' value={unit?.code} onChange={onUnitChange}>
               <optgroup label='Recommended'>
                 {site.unitList.filter(it => it.curated !== null).map(it => (
-                  <option key={it.code} value={it.code}>{it.name}</option>
+                  <option key={it.code} value={it.code}>{it.name}{it.code === recommendedUnit?.code ? ' (recommended)' : ''}</option>
                 ))}
               </optgroup>
               <optgroup label='Other'>
                 {site.unitList.filter(it => it.curated === null).map(it => (
-                  <option key={it.code} value={it.code}>{it.name}</option>
+                  <option key={it.code} value={it.code}>{it.name}{it.code === recommendedUnit?.code ? ' (recommended)' : ''}</option>
                 ))}
               </optgroup>
             </Form.Select>
@@ -219,7 +224,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
                 <Form.Label>Card stock</Form.Label>
                 <Form.Select aria-label='Card Stock' value={cardStock?.code} onChange={onCardStockChange}>
                   {unit && site.cardStockListByUnit(unit)
-                    .map(it => <option key={it.code} value={it.code}>{it.name}</option>)
+                    .map(it => <option key={it.code} value={it.code}>{it.name}{it.code === DEFAULT_MPC_CARD_STOCK_CODE ? ' (recommended)' : ''}</option>)
                   }
                 </Form.Select>
               </Form.Group>
@@ -227,7 +232,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
                 <Form.Label>Print type</Form.Label>
                 <Form.Select aria-label='Print Type' value={printType?.code} onChange={onPrintTypeChange}>
                   {unit && cardStock && site.printTypeListByCardStock(unit, cardStock)
-                    .map(it => <option key={it.code} value={it.code}>{it.name}</option>)
+                    .map(it => <option key={it.code} value={it.code}>{it.name}{/full color print/i.test(it.name) ? ' (recommended)' : ''}</option>)
                   }
                 </Form.Select>
               </Form.Group>
@@ -235,7 +240,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
                 <Form.Label>Finish</Form.Label>
                 <Form.Select aria-label='Finish' value={finish?.code} onChange={onFinishChange}>
                   {unit && cardStock && site.finishListByCardStock(unit, cardStock)
-                    .map(it => <option key={it.code} value={it.code}>{it.name}</option>)
+                    .map(it => <option key={it.code} value={it.code}>{it.name}{/mpc game card finish/i.test(it.name) ? ' (recommended)' : ''}</option>)
                   }
                 </Form.Select>
               </Form.Group>
@@ -243,7 +248,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
                 <Form.Label>Packaging</Form.Label>
                 <Form.Select aria-label='Packaging' value={packaging?.code} onChange={onPackagingChange}>
                   {unit && cardStock && site.packagingListByCardStock(unit, cardStock)
-                    .map(it => <option key={it.code} value={it.code}>{it.name}</option>)
+                    .map(it => <option key={it.code} value={it.code}>{it.name}{/shrink-wrapped/i.test(it.name) ? ' (recommended)' : ''}</option>)
                   }
                 </Form.Select>
               </Form.Group>

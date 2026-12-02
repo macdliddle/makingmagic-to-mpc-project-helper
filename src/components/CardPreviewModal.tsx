@@ -28,12 +28,10 @@ const CardPreviewModal = ({ site, unit: initialUnit, cards, onClose }: CardPrevi
       <Modal.Header className='mpc-project-preview-header'>
         <Button type='button' variant='outline-primary' aria-label='Back to project' onClick={onClose}><ArrowLeft /></Button>
         <Modal.Title>MakingMagic.ca Project Preview</Modal.Title>
-      </Modal.Header>
-      <Modal.Body className='d-flex flex-column gap-2 justify-content-between overflow-hidden'>
-        <Form.Group controlId='mpc-preview-product' className='mpc-preview-product'>
+        <Form.Group controlId='mpc-preview-product' className='mpc-preview-product mpc-preview-product--header'>
           <Form.Label>Product</Form.Label>
           <Form.Select aria-label='Product' value={unit?.code} onChange={onUnitChange}>
-            <optgroup label='Recomended'>
+            <optgroup label='Recommended'>
               {site.unitList.filter(it => it.curated !== null).map(it => (
                 <option key={it.code} value={it.code}>{it.name}</option>
               ))}
@@ -45,6 +43,8 @@ const CardPreviewModal = ({ site, unit: initialUnit, cards, onClose }: CardPrevi
             </optgroup>
           </Form.Select>
         </Form.Group>
+      </Modal.Header>
+      <Modal.Body className='d-flex flex-column gap-2 justify-content-between overflow-hidden'>
         {unit && <div className='d-flex flex-fill flex-wrap gap-2 overflow-scroll'>
           {cards.flatMap(e => Array<Card>(e.count).fill(e)).map((it, index) => <CardPreview
             key={index}
