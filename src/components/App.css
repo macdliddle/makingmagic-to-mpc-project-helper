@@ -214,7 +214,7 @@
 .mpc-card-list__items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 10px; padding: 12px; border: 0; background: transparent; }
 .mpc-card-row {
   display: grid;
-  grid-template-columns: 14px 88px minmax(0, 1fr) 70px;
+  grid-template-columns: 14px 88px minmax(0, 1fr) 82px;
   align-items: stretch;
   gap: 10px;
   min-width: 0;
@@ -224,10 +224,10 @@
   background: #211f1c !important;
   color: #f7efe1 !important;
 }
-.mpc-card-row__grip { color: #978c7c; cursor: grab; }
+.mpc-card-row__grip { align-self:center; justify-self:center; width:1.15em; height:1.15em; color: #978c7c; cursor: grab; }
 .mpc-card-row__content { min-width: 0; }
 .mpc-card-row__heading { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-bottom: 7px; }
-.mpc-card-row__heading span { flex: 0 0 auto; color: #f3d98b; font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.mpc-card-row__heading span { flex: 0 0 auto; color: #f3d98b; font-size: .9rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .mpc-card-row__heading strong { overflow: hidden; color: #f7efe1; text-overflow: ellipsis; white-space: nowrap; }
 .mpc-card-row__fields { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 6px 8px; align-items: center; }
 .mpc-card-field { display: grid; gap: 0; min-width: 0; margin: 0; }
@@ -239,8 +239,9 @@
 .mpc-settings-field > label { margin: 0; color: #cbbd9b; font-size: .76rem; font-weight: 750; letter-spacing: .035em; }
 .mpc-card-field__control { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .mpc-card-field__control .form-select { min-width: 0; }
-.mpc-card-field--quantity .form-select { width:100%; min-width:0; min-height:40px; padding:5px 20px 5px 8px; border-color:#5a544b; border-top:0; border-radius:0 0 8px 8px; background-color:#171717; color:#f7efe1; font-size:.82rem; }
+.mpc-card-field--quantity .form-select { width:100%; min-width:0; min-height:40px; padding:5px 20px 5px 8px; border-color:#5a544b; border-top:0; border-radius:0 0 8px 8px; background-color:#171717; color:#f7efe1; font-size:1.4rem; font-weight:650; }
 .mpc-card-row__remove { display:grid; place-items:center; width:100%; min-width:0; min-height:40px; height:100%; padding:4px; border-radius:8px 8px 0 0; }
+.mpc-card-row__remove svg { width:1.4em; height:1.4em; }
 .mpc-image-item__preview { position: relative; width: 88px; height: 112px; flex-basis: 88px; overflow: visible; border: 0; border-radius: 0; }
 .mpc-image-item__preview img { position: absolute; width: 61px; height: 88px; border: 1px solid #8c6b24; border-radius: 5px; background:#171614; object-fit:cover; box-shadow:0 3px 8px #0009; transition:transform .14s ease; }
 .mpc-image-item__back-preview { top:0; left:0; z-index:1; }
@@ -305,20 +306,22 @@
 }
 .mpc-settings-field .form-select option,
 .mpc-card-field .form-select option { background: #171717; color: #f7efe1; }
+.mpc-settings-field--recommended .form-select,
+.mpc-settings-control--valid { border-color:#65b982!important; box-shadow:0 0 0 1px #65b98266; }
 .mpc-project-checkbox { padding: 12px 14px; border: 1px solid #494239; border-radius: 9px; background: #191816; }
 .mpc-project-checkbox .form-check-label { color: #f7efe1; font-weight: 650; }
 .mpc-resume-warning { grid-column: 1 / -1; margin: 0 0 2px; border: 1px solid #a77b32; background: #382b18; color: #ffedc4; line-height: 1.5; }
 .mpc-resume-warning .form-check-label { font-weight: 700; }
-.mpc-settings-summary { display: flex; align-items: center; gap: 9px; margin-top: 18px; padding: 12px 14px; border: 1px solid #494239; border-radius: 9px; background: #171614; color: #c8c0b3; }
+.mpc-settings-summary { display: flex; align-items: center; flex-wrap:wrap; gap: 9px; margin-top: 18px; padding: 12px 14px; border: 1px solid #494239; border-radius: 9px; background: #171614; color: #c8c0b3; }
 .mpc-settings-summary strong { margin-right: 12px; color: #f3d98b; font-size: 1.15rem; }
-.mpc-project-settings-dialog .modal-footer { gap: 8px; padding: 13px 20px; background: #28251f; }
+.mpc-settings-summary .btn { margin-left:auto; white-space:nowrap; }
 .mpc-project-settings-dialog .btn-success { border-color: #d3b47c; background: #d3b47c; color: #17120a; }
 .mpc-project-settings-dialog .btn-success:disabled { border-color: #6d624f; background: #514a3e; color: #aaa194; }
 
 @media (max-width: 760px) {
   .mpc-project-helper-dialog .modal-body { padding: 12px; }
   .mpc-card-list__items { grid-template-columns:1fr; }
-  .mpc-card-row { grid-template-columns: 12px 54px minmax(0, 1fr) 54px; gap: 7px; padding: 8px; }
+  .mpc-card-row { grid-template-columns: 12px 54px minmax(0, 1fr) 72px; gap: 7px; padding: 8px; }
   .mpc-image-item__preview { width: 74px; height: 100px; flex-basis: 74px; }
   .mpc-image-item__preview img,.mpc-image-item__empty-back,.mpc-image-item__empty-front { width:54px;height:78px; }
   .mpc-helper-header { flex-wrap:wrap; }
@@ -328,6 +331,7 @@
   .mpc-settings-field--wide,
   .mpc-resume-warning { grid-column: auto; }
   .mpc-project-settings-dialog .modal-dialog { width: calc(100vw - 20px); max-width: calc(100vw - 20px); margin: 10px auto; }
+  .mpc-settings-summary .btn { flex:1 0 100%; margin-left:0; }
   .mpc-project-preview-header { flex-wrap:wrap; }
   .mpc-project-preview-header .modal-title { flex:1 1 calc(100% - 64px); }
   .mpc-preview-product--header { flex:1 1 100%; grid-template-columns:auto minmax(0,1fr); }
@@ -336,3 +340,5 @@
 @media (min-width:761px) and (max-width:1150px) {
   .mpc-card-list__items { grid-template-columns:1fr; }
 }
+.mpc-preview-cards { display:grid; flex:1 1 auto; min-height:0; grid-template-columns:repeat(2,max-content); align-content:start; justify-content:center; gap:10px; overflow:auto; }
+@media (max-width:760px) { .mpc-preview-cards { grid-template-columns:minmax(0,max-content); } }
