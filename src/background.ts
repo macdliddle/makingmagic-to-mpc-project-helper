@@ -114,7 +114,7 @@ async function openMpcPopupTab() {
     url: MPC_ENTRY_URL,
     type: 'popup',
     width: 1534,
-    height: 1170,
+    height: 1521,
     focused: true,
   })
   if (popup.id === undefined) throw new Error('mpc_popup_missing_window_id')

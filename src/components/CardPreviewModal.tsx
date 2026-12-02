@@ -24,7 +24,7 @@ const CardPreviewModal = ({ site, unit: initialUnit, cards, onClose }: CardPrevi
 
   return (
     <Modal show fullscreen centered onHide={onClose} className='mpc-project-helper-dialog'>
-      <Modal.Header closeButton>Card Preview</Modal.Header>
+      <Modal.Header closeButton>MakingMagic.ca Project Preview</Modal.Header>
       <Modal.Body className='d-flex flex-column gap-2 justify-content-between overflow-hidden'>
         <FloatingLabel controlId='floatingSelect1' label='Product'>
           <Form.Select aria-label='Product' value={unit?.code} onChange={onUnitChange}>

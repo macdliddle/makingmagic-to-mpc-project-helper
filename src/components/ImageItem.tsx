@@ -60,16 +60,21 @@ interface ImageItemProps {
 
 const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemProps) => {
   const [previewUrl, setPreviewUrl] = useState('')
+  const [backPreviewUrl, setBackPreviewUrl] = useState('')
 
   useEffect(() => {
-    if (!item.front?.file) {
-      setPreviewUrl('')
-      return
-    }
-    const url = URL.createObjectURL(item.front.file)
-    setPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [item.front?.file])
+    const frontUrl = item.front?.file ? URL.createObjectURL(item.front.file) : ''
+    const backUrl = item.back?.file ? URL.createObjectURL(item.back.file) : ''
+    setPreviewUrl(frontUrl)
+    setBackPreviewUrl(backUrl)
+    return () => { if (frontUrl) URL.revokeObjectURL(frontUrl); if (backUrl) URL.revokeObjectURL(backUrl) }
+  }, [item.front?.file, item.back?.file])
+
+  const displayName = (filename?: string) => (filename ?? 'Drag here')
+    .replace(/\.(png|jpe?g|webp)$/i, '')
+    .replace(/[-_](front|back)$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .trim()
 
   const onFrontChange = (event: React.FormEvent<HTMLSelectElement>) => {
     onChange(index, {
@@ -109,37 +114,35 @@ const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemP
           )}
         >
           <GripVertical className='mpc-card-row__grip' aria-label='Drag to reorder card' />
-          <div className='mpc-image-item__preview' aria-label={`Preview for card ${index + 1}`}>
-            {previewUrl ? <img src={previewUrl} alt={`Front preview: ${item.front?.file.name ?? `card ${index + 1}`}`} /> : <span>No front image</span>}
+          <div className='mpc-image-item__preview' aria-label={`Front and back previews for card ${index + 1}`}>
+            {backPreviewUrl ? <img className='mpc-image-item__back-preview' src={backPreviewUrl} alt={`Back preview: ${item.back?.file.name ?? `card ${index + 1}`}`} /> : <span className='mpc-image-item__empty-back'>No back</span>}
+            {previewUrl ? <img className='mpc-image-item__front-preview' src={previewUrl} alt={`Front preview: ${item.front?.file.name ?? `card ${index + 1}`}`} /> : <span className='mpc-image-item__empty-front'>No front</span>}
           </div>
           <div className='mpc-card-row__content'>
             <div className='mpc-card-row__heading'>
               <span>Card {index + 1}</span>
-              <strong title={item.front?.file.name ?? 'No front image'}>{item.front?.file.name ?? 'Choose front artwork'}</strong>
+              <strong title={item.front?.file.name ?? 'No front image'}>{displayName(item.front?.file.name)}</strong>
             </div>
             <div className='mpc-card-row__fields'>
-              <Form.Group controlId={`mpc-front-${item.id}`} className='mpc-card-field'>
-                <Form.Label>Front artwork</Form.Label>
+              <Form.Group controlId={`mpc-front-${item.id}`} className='mpc-card-field mpc-card-field--front'>
                 <div className='mpc-card-field__control'>
                   <Form.Select aria-label={`Front artwork for card ${index + 1}`} value={item.front?.id ?? ''} onChange={onFrontChange}>
-                    <option value=''>Empty</option>
+                    <option value=''>Drag here</option>
                     {files.map(cardSide => <option key={cardSide.id} value={cardSide.id}>{cardSide.file.name}</option>)}
                   </Form.Select>
                   <ImageDetails cardSide={item.front} unit={unit} size={19} goodColor='#8fd19c' badColor='#f0a66b' />
                 </div>
               </Form.Group>
-              <Form.Group controlId={`mpc-back-${item.id}`} className='mpc-card-field'>
-                <Form.Label>Back artwork</Form.Label>
+              <Form.Group controlId={`mpc-back-${item.id}`} className='mpc-card-field mpc-card-field--back'>
                 <div className='mpc-card-field__control'>
                   <Form.Select aria-label={`Back artwork for card ${index + 1}`} value={item.back?.id ?? ''} onChange={onBackChange}>
-                    <option value=''>No back</option>
+                    <option value=''>Drag here</option>
                     {files.map(cardSide => <option key={cardSide.id} value={cardSide.id}>{cardSide.file.name}</option>)}
                   </Form.Select>
                   <ImageDetails cardSide={item.back} unit={unit} size={19} goodColor='#8fd19c' badColor='#f0a66b' />
                 </div>
               </Form.Group>
               <Form.Group controlId={`mpc-count-${item.id}`} className='mpc-card-field mpc-card-field--quantity'>
-                <Form.Label>Copies</Form.Label>
                 <Form.Control required type='number' min='1' value={item.count} onChange={onCountChange} />
               </Form.Group>
             </div>
