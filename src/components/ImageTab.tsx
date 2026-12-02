@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import Stack from 'react-bootstrap/esm/Stack'
 import { Card, CardSide } from '../types/card'
 import { Site, Unit } from '../types/mpc'
 import type { Settings } from 'mpc_api'
-import CardCount from './CardCount'
 import ImageList from './ImageList'
 import ImageTabToolbar from './ImageTabToolbar'
+import Modal from 'react-bootstrap/esm/Modal'
 import { ModalContext, useModal } from './util'
 import { decodePngDataUrl, MPC_BRIDGE_MESSAGE, type ExternalMpcProjectOutcome, type ExternalMpcPrintRequest } from '../bridgeProtocol.mjs'
 
@@ -67,7 +66,7 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
             ? await loadAssetSide(source.frontAssetId, `${slug}-front.png`)
             : await imageSide(source.frontDataUrl, `${slug}-front.png`)
           const back = isAssetReference
-            ? await loadAssetSide(source.backAssetId, `${slug}-back.png`)
+            ? await loadAssetSide(source.backAssetId, 'Card-Back.png')
             : source.backDataUrl ? await imageSide(source.backDataUrl, `${slug}-back.png`) : undefined
           nextCards.push({ id: `${externalRequest.requestId}-${index}`, front, back, count: source.count })
           nextFiles.push(front, ...(back ? [back] : []))
@@ -89,15 +88,14 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
 
   return (
     <ModalContext.Provider value={[modal, setModal, clearModal]}>
-      <Stack className='d-flex h-100' gap={2}>
+      <Modal.Header className='mpc-helper-header' closeButton>
+        <Modal.Title>MakingMagic.ca Project</Modal.Title>
         <ImageTabToolbar
           site={site}
-          files={files}
-          setFiles={setFiles}
           cards={cards}
-          setCards={setCards}
           unit={unit}
           setUnit={setUnit}
+          cardCount={cardCount}
           externalCards={externalCards}
           onExternalResult={onExternalResult}
           onExternalUploadStarted={async (requestId, settings, retryConfirmed) => {
@@ -105,15 +103,11 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
             return response?.accepted === true
           }}
         />
-        <ImageList
-          unit={unit}
-          files={files}
-          cards={cards}
-          setCards={setCards}
-        />
-        <CardCount count={cardCount} />
-        {modal}
-      </Stack>
+      </Modal.Header>
+      <Modal.Body className='mpc-helper-body'>
+        <ImageList unit={unit} files={files} cards={cards} setCards={setCards} />
+      </Modal.Body>
+      {modal}
     </ModalContext.Provider>
   )
 }
