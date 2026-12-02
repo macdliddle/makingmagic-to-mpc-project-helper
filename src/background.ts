@@ -1,6 +1,6 @@
 export {}
 
-import { CARD_EDITOR_ORIGINS, isAllowedCardEditorUrl, isCardEditorPrintRequest, isProjectResult, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
+import { CARD_EDITOR_ORIGINS, isAllowedCardEditorUrl, isCardEditorPrintRequest, isPngDataUrl, isProjectResult, MAX_SINGLE_IMAGE_BYTES, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
 import { createFirefoxActionClickHandler } from './firefoxAction.mjs'
 import { createPendingMpcRequestStore, type PendingMpcRequestRecord } from './pendingMpcRequestStore.mjs'
 
@@ -38,6 +38,13 @@ function deliverToApp(appTabId: number, appOrigin: string, message: unknown) {
       .then(() => chrome.tabs.update(appTabId, { active: true }))
       .catch(error => debug('card_editor_focus_failed', { error: safeDiagnosticError(error) }))
       .then(() => chrome.tabs.sendMessage(appTabId, message, { frameId: 0 }))
+  }).catch(() => undefined)
+}
+
+function notifyApp(appTabId: number, appOrigin: string, message: unknown) {
+  void chrome.tabs.get(appTabId).then(tab => {
+    if (getOrigin(tab.url) !== appOrigin || !CARD_EDITOR_ORIGINS.has(appOrigin)) return
+    return chrome.tabs.sendMessage(appTabId, message, { frameId: 0 })
   }).catch(() => undefined)
 }
 
@@ -89,11 +96,17 @@ async function restorePendingRequestForTab(tabId: number) {
   if (!record) return
   activatePendingRequest(record)
   debug('pending_request_restored_after_mpc_reload', { tabId, requestId: record.requestId, phase: record.phase })
+  if (record.phase === 'transferring') return
   try {
     await sendToMpcWhenReady(tabId, projectSettingsMessage(record))
   } catch (error) {
     debug('pending_request_restore_failed', { tabId, requestId: record.requestId, error: safeDiagnosticError(error) })
   }
+}
+
+function pngDataUrlByteLength(value: string) {
+  const encoded = value.slice(value.indexOf(',') + 1)
+  return Math.floor(encoded.length * 3 / 4) - (encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0)
 }
 
 async function openMpcPopupTab() {
@@ -196,6 +209,80 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
     return true
   }
 
+  if (message.type === 'card-editor-mpc-asset-transfer') {
+    const appTabId = sender.tab?.id
+    const appOrigin = getOrigin(sender.url)
+    if (appTabId === undefined || !CARD_EDITOR_ORIGINS.has(appOrigin) || !isPngDataUrl(message.dataUrl)) {
+      sendResponse({ accepted: false, error: 'The artwork transfer was not valid for this Card Editor origin.' })
+      return
+    }
+    void (async () => {
+      const pending = pendingBridgeRequests.get(message.requestId)
+        ?? await pendingRequestStore.get(message.requestId).then(record => record ? activatePendingRequest(record) : undefined)
+      const asset = pending?.request.assets?.find((item: any) => item.id === message.assetId)
+      const dataUrlBytes = pngDataUrlByteLength(message.dataUrl)
+      if (!pending || pending.phase !== 'transferring' || pending.appTabId !== appTabId || pending.appOrigin !== appOrigin
+        || !asset || dataUrlBytes !== asset.byteLength || dataUrlBytes > MAX_SINGLE_IMAGE_BYTES) {
+        if (pending?.appTabId === appTabId && pending.appOrigin === appOrigin && pending.phase === 'transferring') {
+          expireBridgeRequest(pending.requestId, 'The local image did not match the print request. Start again from Card Editor; no MPC upload was started.')
+        }
+        sendResponse({ accepted: false, error: 'This image does not match an active MPC request.' })
+        return
+      }
+      try {
+        await pendingRequestStore.putAsset(pending.requestId, message.assetId, message.dataUrl, dataUrlBytes)
+        const assetCount = pending.request.assets.length
+        const storedAssetCount = await pendingRequestStore.countAssets(pending.requestId)
+        const ready = storedAssetCount === assetCount
+        if (ready) {
+          const review = { ...pending, phase: 'review' as const }
+          await persistPendingRequest(review)
+          activatePendingRequest(review)
+          await sendToMpcWhenReady(review.mpcTabId, projectSettingsMessage(review))
+          notifyApp(review.appTabId, review.appOrigin, { channel: MPC_BRIDGE_MESSAGE, type: 'accepted', requestId: review.requestId })
+          debug('all_artwork_assets_stored', { requestId: review.requestId, uniqueImageCount: assetCount })
+        }
+        sendResponse({ accepted: true, ready })
+      } catch (error) {
+        const quotaFailure = error instanceof DOMException && error.name === 'QuotaExceededError'
+        expireBridgeRequest(pending.requestId, quotaFailure
+          ? 'Firefox ran out of local extension storage while preparing the images. Free browser storage space and retry; no MPC upload was started.'
+          : 'Local image transfer failed before MPC upload. Start a new request from Card Editor.')
+        sendResponse({ accepted: false, error: error instanceof DOMException && error.name === 'QuotaExceededError'
+          ? 'Firefox ran out of local extension storage. Free browser storage space and retry; no MPC upload was started.'
+          : 'The MPC helper could not save this image locally. No MPC upload was started.' })
+      }
+    })().catch(error => {
+      debug('artwork_asset_transfer_failed', { requestId: message.requestId, error: safeDiagnosticError(error) })
+      sendResponse({ accepted: false, error: 'The MPC helper could not save this image locally. No MPC upload was started.' })
+    })
+    return true
+  }
+
+  if (message.type === 'mpc-get-print-asset') {
+    const tabId = sender.tab?.id
+    const origin = getOrigin(sender.url)
+    if (tabId === undefined || !MPC_SITE_ORIGINS.has(origin) || typeof message.requestId !== 'string' || typeof message.assetId !== 'string') {
+      sendResponse({ asset: null })
+      return
+    }
+    void (async () => {
+      const pending = pendingBridgeRequests.get(message.requestId)
+        ?? await pendingRequestStore.get(message.requestId).then(record => record ? activatePendingRequest(record) : undefined)
+      const declared = pending?.request.assets?.find((item: any) => item.id === message.assetId)
+      if (!pending || pending.mpcTabId !== tabId || !['review', 'uploading', 'uncertain'].includes(pending.phase) || !declared) {
+        sendResponse({ asset: null })
+        return
+      }
+      const stored = await pendingRequestStore.getAsset(message.requestId, message.assetId)
+      sendResponse({ asset: stored?.byteLength === declared.byteLength ? stored.dataUrl : null })
+    })().catch(error => {
+      debug('mpc_asset_retrieval_failed', { tabId, requestId: message.requestId, error: safeDiagnosticError(error) })
+      sendResponse({ asset: null })
+    })
+    return true
+  }
+
   if (message.type === 'card-editor-mpc-request') {
     const appOrigin = getOrigin(sender.url)
     if (!sender.tab?.id || !CARD_EDITOR_ORIGINS.has(appOrigin) || !isCardEditorPrintRequest({ ...message, type: 'print-request' })) {
@@ -213,19 +300,8 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
       const targetTabId = target.id
       if (targetTabId === undefined) throw new Error('mpc_tab_missing_id')
       const outstanding = await pendingRequestStore.findForMpcTab(targetTabId)
-      if (outstanding && outstanding.requestId !== message.requestId) {
-        deliverToApp(appTabId, appOrigin, {
-          channel: MPC_BRIDGE_MESSAGE,
-          type: 'failed',
-          requestId: message.requestId,
-          error: 'An earlier MPC request is still active. Return to the MPC window to resume or cancel it before starting another print.',
-        })
-        return
-      }
-      if (outstanding && outstanding.requestId === message.requestId) {
-        activatePendingRequest(outstanding)
-        await focusMpcTab(target)
-        await sendToMpcWhenReady(targetTabId, projectSettingsMessage(outstanding))
+      if (outstanding) {
+        sendResponse({ accepted: false, error: 'Another MPC artwork transfer is still active. Wait for it to finish or close the MPC window, then retry.' })
         return
       }
       await focusMpcTab(target)
@@ -235,7 +311,7 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
         mpcTabId: targetTabId,
         appOrigin,
         expiresAt: Date.now() + BRIDGE_REQUEST_TTL_MS,
-        phase: 'review',
+        phase: 'transferring',
         request: {
           name: message.name,
           count: message.count,
@@ -247,15 +323,16 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
       })
       try {
         await persistPendingRequest(pending)
-        await sendToMpcWhenReady(targetTabId, projectSettingsMessage(pending))
+        sendResponse({ accepted: true, transferStarted: true })
       } catch {
-        expireBridgeRequest(message.requestId, 'The helper could not safely save or restore this print request. Reopen the MPC print setup from Card Editor.')
+        pendingBridgeRequests.delete(message.requestId)
+        clearTimeout(pending.timeout)
+        sendResponse({ accepted: false, error: 'The helper could not safely start this artwork transfer. No MPC upload was started.' })
       }
     }).catch(error => {
       debug('mpc_tab_resolution_failed', { error: safeDiagnosticError(error) })
-      deliverToApp(appTabId, appOrigin, { channel: MPC_BRIDGE_MESSAGE, type: 'failed', requestId: message.requestId, error: 'Firefox could not open a supported MPC page. Check the MPC Project Helper site permissions and try again.' })
+      sendResponse({ accepted: false, error: 'Firefox could not open a supported MPC page. Check the MPC Project Helper site permissions and try again.' })
     })
-    sendResponse({ accepted: true })
     return true
   }
 

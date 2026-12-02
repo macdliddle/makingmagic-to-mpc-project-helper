@@ -24,7 +24,7 @@ export function isAllowedCardEditorUrl(value) {
 // These are transport safety bounds for the extension bridge, not MPC's
 // artwork limit. Images do not pass through MakingMagic servers.
 export const MAX_IMAGE_DATA_URL_CHARS = 42 * 1024 * 1024
-export const MAX_TOTAL_IMAGE_BYTES = 128 * 1024 * 1024
+export const MAX_SINGLE_IMAGE_BYTES = 30 * 1024 * 1024
 
 export function isUuid(value) {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
@@ -42,6 +42,21 @@ export function isPngDataUrl(value) {
     && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
 }
 
+function pngDataUrlByteLength(value) {
+  const encoded = value.slice(value.indexOf(',') + 1)
+  return Math.floor(encoded.length * 3 / 4) - (encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0)
+}
+
+export function isCardEditorAssetTransfer(value) {
+  return value?.channel === MPC_BRIDGE_MESSAGE
+    && value.type === 'asset-transfer'
+    && isUuid(value.requestId)
+    && typeof value.assetId === 'string'
+    && value.assetId.length > 0
+    && value.assetId.length <= 200
+    && isPngDataUrl(value.dataUrl)
+}
+
 export function decodePngDataUrl(value) {
   if (!isPngDataUrl(value)) throw new Error('Invalid PNG data URL.')
   const encoded = value.slice(value.indexOf(',') + 1)
@@ -57,8 +72,10 @@ export function isCardEditorPrintRequest(value) {
   const assets = Array.isArray(value.assets) ? value.assets : null
   const assetMap = new Map()
   const assetsValid = assets !== null && assets.length >= 1 && assets.length <= 1008 && assets.every(asset => {
-    if (!asset || typeof asset.id !== 'string' || asset.id.length < 1 || asset.id.length > 200 || assetMap.has(asset.id) || !isPngDataUrl(asset.dataUrl)) return false
-    assetMap.set(asset.id, asset.dataUrl)
+    if (!asset || typeof asset.id !== 'string' || asset.id.length < 1 || asset.id.length > 200 || assetMap.has(asset.id)) return false
+    const byteLength = Number.isSafeInteger(asset.byteLength) ? asset.byteLength : isPngDataUrl(asset.dataUrl) ? pngDataUrlByteLength(asset.dataUrl) : 0
+    if (byteLength < 1 || byteLength > MAX_SINGLE_IMAGE_BYTES) return false
+    assetMap.set(asset.id, byteLength)
     return true
   })
   const referencedAssetIds = new Set()
@@ -77,16 +94,10 @@ export function isCardEditorPrintRequest(value) {
     card && typeof card.name === 'string' && card.name.trim().length > 0 && card.name.length <= 120
     && Number.isInteger(card.count) && card.count >= 1 && card.count <= 500
     && isPngDataUrl(card.frontDataUrl) && (card.backDataUrl === undefined || isPngDataUrl(card.backDataUrl)))
-  const totalImageBytes = normalizedCardsValid
-    ? [...assetMap.values()].reduce((sum, dataUrl) => sum + Math.floor((dataUrl.length - dataUrl.indexOf(',') - 1) * 3 / 4), 0)
-    : legacyCardsValid
-      ? cards.reduce((sum, card) => sum + Math.floor((card.frontDataUrl.length - card.frontDataUrl.indexOf(',') - 1) * 3 / 4) + (card.backDataUrl ? Math.floor((card.backDataUrl.length - card.backDataUrl.indexOf(',') - 1) * 3 / 4) : 0), 0)
-      : Math.floor((String(value.frontDataUrl ?? '').length - String(value.frontDataUrl ?? '').indexOf(',') - 1) * 3 / 4) + (value.backDataUrl ? Math.floor((String(value.backDataUrl).length - String(value.backDataUrl).indexOf(',') - 1) * 3 / 4) : 0)
   const physicalCount = normalizedCardsValid ? cards.reduce((sum, card) => sum + card.count, 0) : 0
   return value.channel === MPC_BRIDGE_MESSAGE && value.type === 'print-request' && isUuid(value.requestId)
     && (normalizedCardsValid || legacyCardsValid || legacyCardValid)
     && (!normalizedCardsValid || (Number.isInteger(value.count) && value.count === physicalCount && physicalCount <= 504))
-    && totalImageBytes <= MAX_TOTAL_IMAGE_BYTES
 }
 
 export function isProjectResult(value) {

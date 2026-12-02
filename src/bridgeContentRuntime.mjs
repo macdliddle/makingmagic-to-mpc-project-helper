@@ -1,4 +1,4 @@
-import { CARD_EDITOR_ORIGINS, isCardEditorBridgeProbe, isCardEditorPrintRequest, MPC_BRIDGE_MESSAGE } from './bridgeProtocol.mjs'
+import { CARD_EDITOR_ORIGINS, isCardEditorAssetTransfer, isCardEditorBridgeProbe, isCardEditorPrintRequest, MPC_BRIDGE_MESSAGE } from './bridgeProtocol.mjs'
 
 export function installCardEditorBridge({ windowRef, runtime, appOrigin = windowRef.location.origin, onDiagnostic = (_stage) => {} }) {
   if (appOrigin !== windowRef.location.origin || !CARD_EDITOR_ORIGINS.has(appOrigin)) return
@@ -9,7 +9,7 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
     onDiagnostic('content_script_started')
 
     runtime.onMessage.addListener(message => {
-      if (message?.channel !== MPC_BRIDGE_MESSAGE || !['complete', 'cancelled', 'failed'].includes(message.type)) return
+      if (message?.channel !== MPC_BRIDGE_MESSAGE || !['accepted', 'complete', 'cancelled', 'failed'].includes(message.type)) return
       windowRef.postMessage(message, appOrigin)
     })
 
@@ -43,6 +43,34 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
         return
       }
 
+      if (isCardEditorAssetTransfer(event.data)) {
+        void runtime.sendMessage({
+          channel: MPC_BRIDGE_MESSAGE,
+          type: 'card-editor-mpc-asset-transfer',
+          requestId: event.data.requestId,
+          assetId: event.data.assetId,
+          dataUrl: event.data.dataUrl,
+        }).then(response => {
+          windowRef.postMessage({
+            channel: MPC_BRIDGE_MESSAGE,
+            type: 'asset-stored',
+            requestId: event.data.requestId,
+            assetId: event.data.assetId,
+            stored: response?.accepted === true,
+            ready: response?.ready === true,
+            ...(response?.error ? { error: response.error } : {}),
+          }, appOrigin)
+        }).catch(() => windowRef.postMessage({
+          channel: MPC_BRIDGE_MESSAGE,
+          type: 'asset-stored',
+          requestId: event.data.requestId,
+          assetId: event.data.assetId,
+          stored: false,
+          error: 'The MPC helper could not store this image. Check local extension storage and retry.',
+        }, appOrigin))
+        return
+      }
+
       if (!isCardEditorPrintRequest(event.data)) return
       void runtime.sendMessage({
         ...event.data,
@@ -50,7 +78,7 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
         channel: MPC_BRIDGE_MESSAGE,
       }).then(response => {
         if (response?.accepted) {
-          windowRef.postMessage({ channel: MPC_BRIDGE_MESSAGE, type: 'accepted', requestId: event.data.requestId }, appOrigin)
+          windowRef.postMessage({ channel: MPC_BRIDGE_MESSAGE, type: 'transfer-started', requestId: event.data.requestId }, appOrigin)
           return
         }
         windowRef.postMessage({
