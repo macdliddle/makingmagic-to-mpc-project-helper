@@ -113,8 +113,8 @@ async function openMpcPopupTab() {
   const popup = await chrome.windows.create({
     url: MPC_ENTRY_URL,
     type: 'popup',
-    width: 1180,
-    height: 900,
+    width: 1534,
+    height: 1170,
     focused: true,
   })
   if (popup.id === undefined) throw new Error('mpc_popup_missing_window_id')
@@ -189,23 +189,29 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
 
   if (message.type === 'mpc-upload-started') {
     const tabId = sender.tab?.id
-    const pending = pendingBridgeRequests.get(message.requestId)
-    const acknowledgedRetry = message.retryConfirmed === true && (pending?.phase === 'uploading' || pending?.phase === 'uncertain')
-    if (tabId === undefined || !pending || pending.mpcTabId !== tabId || (pending.phase !== 'review' && !acknowledgedRetry)) {
-      sendResponse({ accepted: false })
-      return
-    }
-    const updated = { ...pending, phase: 'uploading' as const, settings: message.settings, attempts: (pending.attempts ?? 0) + 1 }
-    void persistPendingRequest(updated)
-      .then(() => {
+    void (async () => {
+      const pending = pendingBridgeRequests.get(message.requestId)
+        ?? await pendingRequestStore.get(message.requestId).then(record => record ? activatePendingRequest(record) : undefined)
+      const acknowledgedRetry = message.retryConfirmed === true && (pending?.phase === 'uploading' || pending?.phase === 'uncertain')
+      if (tabId === undefined || !pending || pending.mpcTabId !== tabId || (pending.phase !== 'review' && !acknowledgedRetry)) {
+        debug('mpc_upload_phase_rejected', { tabId: tabId ?? null, requestId: message.requestId, requestFound: Boolean(pending), phase: pending?.phase ?? null, tabMatches: pending?.mpcTabId === tabId })
+        sendResponse({ accepted: false })
+        return
+      }
+      const updated = { ...pending, phase: 'uploading' as const, settings: message.settings, attempts: (pending.attempts ?? 0) + 1 }
+      try {
+        await persistPendingRequest(updated)
         activatePendingRequest(updated)
         debug('mpc_upload_phase_persisted', { tabId, requestId: pending.requestId })
         sendResponse({ accepted: true })
-      })
-      .catch(error => {
+      } catch (error) {
         debug('mpc_upload_phase_persist_failed', { tabId, requestId: pending.requestId, error: safeDiagnosticError(error) })
         sendResponse({ accepted: false })
-      })
+      }
+    })().catch(error => {
+      debug('mpc_upload_phase_lookup_failed', { tabId: tabId ?? null, requestId: message.requestId, error: safeDiagnosticError(error) })
+      sendResponse({ accepted: false })
+    })
     return true
   }
 
