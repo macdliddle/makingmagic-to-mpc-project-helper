@@ -10,7 +10,7 @@ interface ProgressModalProps {
 }
 
 const ProgressModal = ({ title, value, maxValue, onClose }: ProgressModalProps) => (
-  <Modal show centered>
+  <Modal show centered className='mpc-generic-dialog'>
     <Modal.Header>{title}</Modal.Header>
     <Modal.Body>
       <ProgressBar now={value} max={maxValue} />

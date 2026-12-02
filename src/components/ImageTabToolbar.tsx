@@ -18,7 +18,13 @@ import { ModalContext, TabContext } from './util'
 import type { ExternalMpcProjectOutcome } from '../bridgeProtocol.mjs'
 import type { Card as MpcCard } from '../types/card'
 
-interface ExternalCards { requestId: string; name: string; cards: MpcCard[] }
+interface ExternalCards {
+  requestId: string
+  name: string
+  cards: MpcCard[]
+  resumePhase?: 'review' | 'uploading' | 'uncertain'
+  resumeSettings?: Settings
+}
 
 interface AddButtonProps {
   onAddCards: (files: CardSide[], cards: Card[]) => void
@@ -110,9 +116,10 @@ interface UploadButtonProps {
   cards: Card[]
   externalCards?: ExternalCards
   onExternalResult: (requestId: string, result: ExternalMpcProjectOutcome) => void
+  onExternalUploadStarted: (requestId: string, settings: Settings, retryConfirmed: boolean) => Promise<boolean>
 }
 
-const UploadButton = ({ site, unit, cards, externalCards, onExternalResult }: UploadButtonProps) => {
+const UploadButton = ({ site, unit, cards, externalCards, onExternalResult, onExternalUploadStarted }: UploadButtonProps) => {
   const [_model, setModal, clearModal] = useContext(ModalContext)
   const [_tab, setTab] = useContext(TabContext)
 
@@ -210,8 +217,11 @@ const UploadButton = ({ site, unit, cards, externalCards, onExternalResult }: Up
     }
   }
 
-  const onProjectUpload = async (settings: Settings, cards: Card[]) => {
+const onProjectUpload = async (settings: Settings, cards: Card[], retryConfirmed = false) => {
     try {
+      if (externalCards && !await onExternalUploadStarted(externalCards.requestId, settings, retryConfirmed)) {
+        throw new Error('The project request could not be safely saved before upload. No MPC upload was started.')
+      }
       const data = await uploadCards(settings, cards)
       if (data === undefined) return
 
@@ -271,6 +281,8 @@ const UploadButton = ({ site, unit, cards, externalCards, onExternalResult }: Up
       cards={externalCards.cards}
       initialUploadProject
       initialProjectName={externalCards.name}
+      initialSettings={externalCards.resumeSettings}
+      resumeUncertain={externalCards.resumePhase === 'uploading' || externalCards.resumePhase === 'uncertain'}
       projectOnly
       onCardUpload={() => undefined}
       onProjectUpload={onProjectUpload}
@@ -302,7 +314,7 @@ const ProductDropdown = ({ site, unit, setUnit }: ProductDropdownProps) => {
         {unit?.name ?? 'Select Product'}
       </Dropdown.Toggle>
       <Dropdown.Menu className='overflow-scroll' style={{ maxHeight: 300 }}>
-        <Dropdown.Header>Recomended</Dropdown.Header>
+      <Dropdown.Header>Recommended</Dropdown.Header>
         {site.unitList.filter(it => it.curated !== null).map(it => (
           <Dropdown.Item key={it.code} eventKey={it.code} active={it.code === unit?.code}>{it.name}</Dropdown.Item>
         ))}
@@ -325,9 +337,10 @@ interface ImageTabToolbarProps {
   setUnit: Dispatch<SetStateAction<Unit | undefined>>
   externalCards?: ExternalCards
   onExternalResult: (requestId: string, result: ExternalMpcProjectOutcome) => void
+  onExternalUploadStarted: (requestId: string, settings: Settings, retryConfirmed: boolean) => Promise<boolean>
 }
 
-const ImageTabToolbar = ({ site, setFiles, cards, setCards, unit, setUnit, externalCards, onExternalResult }: ImageTabToolbarProps) => {
+const ImageTabToolbar = ({ site, setFiles, cards, setCards, unit, setUnit, externalCards, onExternalResult, onExternalUploadStarted }: ImageTabToolbarProps) => {
   const [_, setModal, clearModal] = useContext(ModalContext)
 
   const onAddCards = (newFiles: CardSide[], newCards: Card[]) => {
@@ -389,6 +402,7 @@ const ImageTabToolbar = ({ site, setFiles, cards, setCards, unit, setUnit, exter
         cards={cards}
         externalCards={externalCards}
         onExternalResult={onExternalResult}
+        onExternalUploadStarted={onExternalUploadStarted}
       />
     </Stack>
   )

@@ -1,3 +1,7 @@
 import { installCardEditorBridge } from './bridgeContentRuntime.mjs'
 
-installCardEditorBridge({ windowRef: window as unknown as Window & Record<string, unknown>, runtime: chrome.runtime, appOrigin: location.origin })
+installCardEditorBridge({
+  windowRef: window as unknown as Window & Record<string, unknown>,
+  runtime: chrome.runtime,
+  onDiagnostic: __FIREFOX__ ? (stage: string) => console.debug('[mpc-helper:bridge]', stage) : undefined,
+})

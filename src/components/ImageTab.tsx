@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import Stack from 'react-bootstrap/esm/Stack'
 import { Card, CardSide } from '../types/card'
 import { Site, Unit } from '../types/mpc'
+import type { Settings } from 'mpc_api'
 import CardCount from './CardCount'
 import ImageList from './ImageList'
 import ImageTabToolbar from './ImageTabToolbar'
 import { ModalContext, useModal } from './util'
-import { decodePngDataUrl, type ExternalMpcProjectOutcome, type ExternalMpcPrintRequest } from '../bridgeProtocol.mjs'
+import { decodePngDataUrl, MPC_BRIDGE_MESSAGE, type ExternalMpcProjectOutcome, type ExternalMpcPrintRequest } from '../bridgeProtocol.mjs'
 
-type ExternalCards = { requestId: string; name: string; cards: Card[] }
+type ExternalCards = { requestId: string; name: string; cards: Card[]; resumePhase?: 'review' | 'uploading' | 'uncertain'; resumeSettings?: Settings }
 
 async function imageSide(dataUrl: string, filename: string): Promise<CardSide> {
   const bytes = decodePngDataUrl(dataUrl)
@@ -24,7 +25,11 @@ async function imageSide(dataUrl: string, filename: string): Promise<CardSide> {
 
 interface ImageTabProps {
   site: Site
-  externalRequest?: Omit<ExternalMpcPrintRequest, 'type'> & { type: 'open-project-settings' }
+  externalRequest?: Omit<ExternalMpcPrintRequest, 'type'> & {
+    type: 'open-project-settings'
+    resumePhase?: 'review' | 'uploading' | 'uncertain'
+    resumeSettings?: Record<string, unknown>
+  }
   onExternalResult: (requestId: string, result: ExternalMpcProjectOutcome) => void
 }
 
@@ -42,19 +47,33 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
     handledRequestId.current = externalRequest.requestId
     void (async () => {
       try {
-        const sourceCards = externalRequest.cards ?? [{ name: externalRequest.name, count: externalRequest.count, frontDataUrl: externalRequest.frontDataUrl, backDataUrl: externalRequest.backDataUrl }]
+        const sourceCards = externalRequest.cards ?? [{ name: externalRequest.name, count: externalRequest.count, frontDataUrl: externalRequest.frontDataUrl!, backDataUrl: externalRequest.backDataUrl }]
+        const assetData = new Map((externalRequest.assets ?? []).map(asset => [asset.id, asset.dataUrl]))
+        const sideCache = new Map<string, CardSide>()
         const nextCards: Card[] = []
         const nextFiles: CardSide[] = []
         for (const [index, source] of sourceCards.entries()) {
           const slug = source.name.replace(/[^a-z0-9_-]+/gi, '-').slice(0, 48) || `card-${index + 1}`
-          const front = await imageSide(source.frontDataUrl, `${slug}-front.png`)
-          const back = source.backDataUrl ? await imageSide(source.backDataUrl, `${slug}-back.png`) : undefined
+          const normalized = 'frontAssetId' in source
+            ? { frontKey: source.frontAssetId, backKey: source.backAssetId, frontUrl: assetData.get(source.frontAssetId), backUrl: assetData.get(source.backAssetId), backRequired: true }
+            : { frontKey: source.frontDataUrl ?? '', backKey: source.backDataUrl ?? '', frontUrl: source.frontDataUrl, backUrl: source.backDataUrl, backRequired: false }
+          if (!normalized.frontUrl || (normalized.backRequired && !normalized.backUrl)) throw new Error('A selected card is missing its required artwork.')
+          const front = sideCache.get(normalized.frontKey) ?? await imageSide(normalized.frontUrl, `${slug}-front.png`)
+          sideCache.set(normalized.frontKey, front)
+          const back = normalized.backUrl ? sideCache.get(normalized.backKey) ?? await imageSide(normalized.backUrl, `${slug}-back.png`) : undefined
+          if (back && normalized.backKey) sideCache.set(normalized.backKey, back)
           nextCards.push({ id: `${externalRequest.requestId}-${index}`, front, back, count: source.count })
           nextFiles.push(front, ...(back ? [back] : []))
         }
-        setFiles(nextFiles)
+        setFiles([...new Map(nextFiles.map(file => [file.id, file])).values()])
         setCards(nextCards)
-        setExternalCards({ requestId: externalRequest.requestId, name: externalRequest.name, cards: nextCards })
+        setExternalCards({
+          requestId: externalRequest.requestId,
+          name: externalRequest.name,
+          cards: nextCards,
+          resumePhase: externalRequest.resumePhase,
+          resumeSettings: externalRequest.resumeSettings as Settings | undefined,
+        })
       } catch {
         onExternalResult(externalRequest.requestId, { type: 'failed', error: 'The Card Editor image could not be decoded. No upload was started.' })
       }
@@ -74,6 +93,10 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
           setUnit={setUnit}
           externalCards={externalCards}
           onExternalResult={onExternalResult}
+          onExternalUploadStarted={async (requestId, settings, retryConfirmed) => {
+            const response = await chrome.runtime.sendMessage({ channel: MPC_BRIDGE_MESSAGE, type: 'mpc-upload-started', requestId, settings, retryConfirmed })
+            return response?.accepted === true
+          }}
         />
         <ImageList
           unit={unit}

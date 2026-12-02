@@ -7,7 +7,7 @@ interface LoadingModalProps {
 }
 
 const LoadingModal = ({ onClose }: LoadingModalProps) => (
-  <Modal show centered>
+  <Modal show centered className='mpc-generic-dialog'>
     <Modal.Header>Uploading...</Modal.Header>
     <Modal.Body>
       <div className='d-flex flex-column align-items-center p-4'>

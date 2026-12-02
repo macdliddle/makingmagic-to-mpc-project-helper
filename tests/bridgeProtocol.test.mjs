@@ -25,11 +25,43 @@ test('Firefox retains the toolbar fallback without permission-request APIs or un
   assert.ok(background.indexOf('chrome.action.onClicked.addListener(tab => { void handleFirefoxActionClick(tab) })') < background.indexOf('chrome.action.enable()'))
 })
 
+test('external Card Editor handoff focuses the MPC tab and returns focus to Card Editor on result', async () => {
+  const background = await readFile(new URL('../src/background.ts', import.meta.url), 'utf8')
+  assert.match(background, /chrome\.windows\.update\(tab\.windowId, \{ focused: true \}\)/u)
+  assert.match(background, /chrome\.tabs\.update\(tab\.id!, \{ active: true \}\)/u)
+  assert.ok(background.indexOf('await focusMpcTab(target)') < background.indexOf('await sendToMpcWhenReady(targetTabId'))
+  assert.match(background, /mpc_tab_focused/u)
+  assert.match(background, /card_editor_focus_failed/u)
+})
+
+test('external handoff opens a focused MPC popup when no supported MPC tab exists', async () => {
+  const background = await readFile(new URL('../src/background.ts', import.meta.url), 'utf8')
+  assert.match(background, /const MPC_ENTRY_URL = 'https:\/\/www\.makeplayingcards\.com\/'/u)
+  assert.match(background, /chrome\.windows\.create\(\{[\s\S]*?type: 'popup',[\s\S]*?focused: true/u)
+  assert.match(background, /candidates\.find\(tab => tab\.active\) \?\? candidates\[0\] \?\? await openMpcPopupTab\(\)/u)
+  assert.match(background, /sendToMpcWhenReady\(targetTabId/u)
+})
+
+test('approved requests survive an MPC page reload without automatically repeating a submission', async () => {
+  const background = await readFile(new URL('../src/background.ts', import.meta.url), 'utf8')
+  const app = await readFile(new URL('../src/components/App.tsx', import.meta.url), 'utf8')
+  const settings = await readFile(new URL('../src/components/ImageSettingsModal.tsx', import.meta.url), 'utf8')
+  assert.match(background, /createPendingMpcRequestStore/u)
+  assert.match(background, /message\.type === 'mpc-helper-ready'/u)
+  assert.match(background, /pending_request_restored_after_mpc_reload/u)
+  assert.match(background, /phase: 'uncertain'/u)
+  assert.match(app, /type: 'mpc-helper-ready'/u)
+  assert.match(settings, /MPC page refreshed while the previous submission was in progress/u)
+  assert.match(settings, /resumeUncertain && !retryAcknowledged/u)
+  assert.match(settings, /initialSettings\?\.cardStock/u)
+})
+
 test('injected page bridge is idempotent and announces only a fixed trigger message', async () => {
   const pageListeners = new Set()
   const runtimeListeners = []
   const posted = []
   const healthChecks = []
+  const diagnostics = []
   const appOrigin = 'http://127.0.0.1:4174'
   const windowRef = {
     location: { origin: appOrigin },
@@ -40,12 +72,14 @@ test('injected page bridge is idempotent and announces only a fixed trigger mess
     onMessage: { addListener: listener => runtimeListeners.push(listener) },
     sendMessage: async message => {
       healthChecks.push(message)
+      if (healthChecks.length === 3) throw new Error('Raw runtime error must stay out of diagnostics')
       return { ready: true, extensionVersion: '2.1.8', bridgeProtocolVersion: 1 }
     },
   }
 
-  installCardEditorBridge({ windowRef, runtime, appOrigin })
-  installCardEditorBridge({ windowRef, runtime, appOrigin })
+  const options = { windowRef, runtime, onDiagnostic: (...args) => diagnostics.push(args) }
+  installCardEditorBridge(options)
+  installCardEditorBridge(options)
   assert.equal(pageListeners.size, 1)
   assert.equal(runtimeListeners.length, 1)
   assert.deepEqual(posted.map(item => item.data.type), ['bridge-injected', 'bridge-injected'])
@@ -56,10 +90,29 @@ test('injected page bridge is idempotent and announces only a fixed trigger mess
   const pageProbe = { source: windowRef, origin: appOrigin, data: { channel: MPC_BRIDGE_MESSAGE, type: 'bridge-probe', requestId } }
   pageListener(pageProbe)
   pageListener(pageProbe)
+  pageListener(pageProbe)
   await new Promise(resolve => setImmediate(resolve))
-  assert.equal(healthChecks.length, 2)
+  assert.equal(healthChecks.length, 3)
   assert.ok(healthChecks.every(message => message.type === 'bridge-health-check' && message.requestId === requestId))
   assert.equal(posted.filter(item => item.data.type === 'bridge-ready').length, 2)
+  assert.equal(posted.at(-1).data.type, 'bridge-unavailable')
+  assert.deepEqual(diagnostics, [
+    ['content_script_started'], ['bridge_injected_announced'], ['bridge_injected_announced'],
+    ['page_probe_received'], ['page_probe_received'], ['page_probe_received'],
+    ['background_ready'], ['background_ready'], ['background_unavailable'],
+  ])
+})
+
+test('bridge does not install or announce on a non-editor loopback port', () => {
+  const windowRef = {
+    location: { origin: 'http://127.0.0.1:4175' },
+    addEventListener: () => assert.fail('Unexpected page listener'),
+    postMessage: () => assert.fail('Unexpected bridge message'),
+  }
+  const runtime = { onMessage: { addListener: () => assert.fail('Unexpected runtime listener') } }
+  const onDiagnostic = () => assert.fail('Unexpected bridge diagnostic')
+  installCardEditorBridge({ windowRef, runtime, onDiagnostic })
+  installCardEditorBridge({ windowRef, runtime, onDiagnostic, appOrigin: 'http://127.0.0.1:4174' })
 })
 
 test('bridge probe accepts only the expected channel and a UUID', () => {
@@ -109,7 +162,9 @@ test('Firefox auto-loads the bridge on local editor hosts while preserving exact
   const mpcScript = manifest.content_scripts.find(script => script.js.includes('src/content.tsx'))
 
   assert.ok(bridgeScript)
-  assert.deepEqual(bridgeScript.matches, [
+  assert.equal(bridgeScript.run_at, 'document_start')
+  assert.deepEqual(bridgeScript.matches, ['http://127.0.0.1/*', 'http://localhost/*'])
+  assert.deepEqual(bridgeScript.include_globs, [
     'http://127.0.0.1:4174/*',
     'http://localhost:4174/*',
     'http://127.0.0.1:5173/*',
@@ -156,6 +211,24 @@ test('MPC print requests support multiple distinct cards with individual backs a
   assert.equal(isCardEditorPrintRequest({ ...multi, cards: [] }), false)
   assert.equal(isCardEditorPrintRequest({ ...multi, cards: [{ ...multi.cards[0], count: 0 }] }), false)
   assert.equal(isCardEditorPrintRequest({ ...multi, cards: [{ ...multi.cards[0], frontDataUrl: 'data:text/html;base64,AA==' }] }), false)
+})
+
+test('normalized MPC print requests reuse shared back assets and allow the 504-card product ceiling', () => {
+  const request504 = {
+    channel: MPC_BRIDGE_MESSAGE,
+    type: 'print-request',
+    requestId: request.requestId,
+    name: 'Maximum project',
+    count: 504,
+    assets: [
+      { id: 'front', dataUrl: png },
+      { id: 'shared-back', dataUrl: png },
+    ],
+    cards: Array.from({ length: 504 }, (_, index) => ({ name: `Card ${index + 1}`, count: 1, frontAssetId: 'front', backAssetId: 'shared-back' })),
+  }
+  assert.equal(isCardEditorPrintRequest(request504), true)
+  assert.equal(isCardEditorPrintRequest({ ...request504, count: 505 }), false)
+  assert.equal(isCardEditorPrintRequest({ ...request504, cards: [{ ...request504.cards[0], backAssetId: 'missing' }] }), false)
 })
 
 test('PNG decoding preserves the transferred bytes exactly and rejects malformed data', () => {

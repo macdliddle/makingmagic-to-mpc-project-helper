@@ -61,7 +61,7 @@ const ProjectCombineModal = ({ site, projects, setProjects, onClose }: ProjectCo
   }
 
   return (
-    <Modal show centered scrollable>
+    <Modal show centered scrollable className='mpc-generic-dialog'>
       <Modal.Header>Combine</Modal.Header>
       <Modal.Body>
         <Stack gap={2}>
