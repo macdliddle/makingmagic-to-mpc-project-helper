@@ -16,7 +16,7 @@ const SuccessModal = ({ projects, message, urls, onClose, onLoadProject }: Succe
   <Modal show centered scrollable className={urls ? 'mpc-success-dialog' : 'mpc-generic-dialog'}>
     {urls ? <>
       <Modal.Header>
-        <Modal.Title>Project created</Modal.Title>
+        <Modal.Title>Making Magic Project Complete</Modal.Title>
         <button type='button' className='mpc-success-close' aria-label='Close' onClick={onClose}>×</button>
       </Modal.Header>
       <Modal.Body>

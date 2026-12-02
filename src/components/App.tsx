@@ -14,6 +14,11 @@ const App = () => {
   const [externalRequest, setExternalRequest] = useState<OpenProjectRequest>()
   const onShow = (request: any) => {
     if (request?.message === 'show') { setShow(true); return }
+    if (request?.channel === MPC_BRIDGE_MESSAGE && request?.type === 'cancel-mpc-project') {
+      setExternalRequest(undefined)
+      setShow(false)
+      return
+    }
     if (request?.channel !== MPC_BRIDGE_MESSAGE || request?.type !== 'open-project-settings') return
     setExternalRequest(request as OpenProjectRequest)
     setShow(true)

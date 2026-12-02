@@ -87,7 +87,7 @@ export function createPendingMpcRequestStore(indexedDBRef = globalThis.indexedDB
     async findForMpcTab(mpcTabId, now = Date.now()) {
       const records = await transact('readonly', store => store.index('by-mpc-tab').getAll(mpcTabId))
       const record = records.filter(item => item.expiresAt > now).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0]
-      const expired = records.filter(item => item.expiresAt <= now)
+      const expired = records.filter(item => item.expiresAt <= now && item.phase !== 'uploading' && item.phase !== 'uncertain')
       if (expired.length) {
         await transact('readwrite', store => {
           expired.forEach(item => store.delete(item.requestId))
@@ -96,9 +96,15 @@ export function createPendingMpcRequestStore(indexedDBRef = globalThis.indexedDB
       }
       return record
     },
+    async findUnresolved() {
+      const records = await transact('readonly', store => store.getAll())
+      return records
+        .filter(item => item.phase === 'uploading' || item.phase === 'uncertain')
+        .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0]
+    },
     async pruneExpired(now = Date.now()) {
       const records = await transact('readonly', store => store.getAll())
-      const expired = records.filter(item => item.expiresAt <= now)
+      const expired = records.filter(item => item.expiresAt <= now && item.phase !== 'uploading' && item.phase !== 'uncertain')
       if (!expired.length) return 0
       await transact('readwrite', store => {
         expired.forEach(item => store.delete(item.requestId))

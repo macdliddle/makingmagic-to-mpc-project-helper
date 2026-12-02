@@ -9,7 +9,7 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
     onDiagnostic('content_script_started')
 
     runtime.onMessage.addListener(message => {
-      if (message?.channel !== MPC_BRIDGE_MESSAGE || !['accepted', 'complete', 'cancelled', 'failed'].includes(message.type)) return
+      if (message?.channel !== MPC_BRIDGE_MESSAGE || !['accepted', 'upload-started', 'complete', 'cancelled', 'failed'].includes(message.type)) return
       windowRef.postMessage(message, appOrigin)
     })
 
@@ -67,6 +67,30 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
           assetId: event.data.assetId,
           stored: false,
           error: 'The MPC helper could not store this image. Check local extension storage and retry.',
+        }, appOrigin))
+        return
+      }
+
+      if (event.data?.type === 'mpc-window-action'
+        && typeof event.data.requestId === 'string'
+        && ['focus', 'cancel'].includes(event.data.action)) {
+        void runtime.sendMessage({
+          channel: MPC_BRIDGE_MESSAGE,
+          type: 'mpc-window-action',
+          requestId: event.data.requestId,
+          action: event.data.action,
+        }).then(response => windowRef.postMessage({
+          channel: MPC_BRIDGE_MESSAGE,
+          type: 'mpc-window-action-result',
+          requestId: event.data.requestId,
+          action: event.data.action,
+          accepted: response?.accepted === true,
+        }, appOrigin)).catch(() => windowRef.postMessage({
+          channel: MPC_BRIDGE_MESSAGE,
+          type: 'mpc-window-action-result',
+          requestId: event.data.requestId,
+          action: event.data.action,
+          accepted: false,
         }, appOrigin))
         return
       }

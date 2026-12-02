@@ -29,16 +29,7 @@ function getOrigin(value?: string) {
 }
 
 function deliverToApp(appTabId: number, appOrigin: string, message: unknown) {
-  void chrome.tabs.get(appTabId).then(tab => {
-    if (getOrigin(tab.url) !== appOrigin || !CARD_EDITOR_ORIGINS.has(appOrigin)) return
-    const focusWindow = tab.windowId === undefined
-      ? Promise.resolve()
-      : chrome.windows.update(tab.windowId, { focused: true })
-    return focusWindow
-      .then(() => chrome.tabs.update(appTabId, { active: true }))
-      .catch(error => debug('card_editor_focus_failed', { error: safeDiagnosticError(error) }))
-      .then(() => chrome.tabs.sendMessage(appTabId, message, { frameId: 0 }))
-  }).catch(() => undefined)
+  notifyApp(appTabId, appOrigin, message)
 }
 
 function notifyApp(appTabId: number, appOrigin: string, message: unknown) {
@@ -62,7 +53,14 @@ function focusMpcTab(tab: chrome.tabs.Tab) {
 function activatePendingRequest(record: PendingMpcRequestRecord) {
   const prior = pendingBridgeRequests.get(record.requestId)
   if (prior) clearTimeout(prior.timeout)
-  const timeout = setTimeout(() => expireBridgeRequest(record.requestId, 'MPC project setup expired. Start the print request again from Card Editor.'), Math.max(0, record.expiresAt - Date.now()))
+  const timeout = setTimeout(() => {
+    const current = pendingBridgeRequests.get(record.requestId)
+    if (current?.phase === 'uploading' || current?.phase === 'uncertain') {
+      debug('unresolved_project_retained_after_timeout', { requestId: record.requestId, phase: current.phase })
+      return
+    }
+    expireBridgeRequest(record.requestId, 'MPC project setup expired. Start the print request again from Card Editor.')
+  }, Math.max(0, record.expiresAt - Date.now()))
   const active = { ...record, timeout }
   pendingBridgeRequests.set(record.requestId, active)
   return active
@@ -110,11 +108,13 @@ function pngDataUrlByteLength(value: string) {
 }
 
 async function openMpcPopupTab() {
+  const availableHeight = typeof screen !== 'undefined' && Number.isFinite(screen.availHeight) && screen.availHeight > 0 ? screen.availHeight : 1440
+  const popupHeight = Math.round(availableHeight * 0.8) || 1152
   const popup = await chrome.windows.create({
     url: MPC_ENTRY_URL,
     type: 'popup',
     width: 1534,
-    height: 1521,
+    height: popupHeight,
     focused: true,
   })
   if (popup.id === undefined) throw new Error('mpc_popup_missing_window_id')
@@ -203,6 +203,7 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
         await persistPendingRequest(updated)
         activatePendingRequest(updated)
         debug('mpc_upload_phase_persisted', { tabId, requestId: pending.requestId })
+        notifyApp(pending.appTabId, pending.appOrigin, { channel: MPC_BRIDGE_MESSAGE, type: 'upload-started', requestId: pending.requestId })
         sendResponse({ accepted: true })
       } catch (error) {
         debug('mpc_upload_phase_persist_failed', { tabId, requestId: pending.requestId, error: safeDiagnosticError(error) })
@@ -301,6 +302,11 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
       return
     }
     void chrome.tabs.query({}).then(async tabs => {
+      const unresolved = await pendingRequestStore.findUnresolved()
+      if (unresolved) {
+        sendResponse({ accepted: false, error: 'A previous MPC upload has an unknown result. Check MPC Saved Projects before starting another project to avoid a duplicate.' })
+        return
+      }
       const candidates = tabs.filter(tab => tab.id !== undefined && MPC_SITE_ORIGINS.has(getOrigin(tab.url)))
       const target = candidates.find(tab => tab.active) ?? candidates[0] ?? await openMpcPopupTab()
       const targetTabId = target.id
@@ -355,19 +361,62 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
         sendResponse({ accepted: false })
         return
       }
+      let result = message.result
       if (message.result.type === 'failed' && pending.phase === 'uploading') {
         const uncertain = { ...pending, phase: 'uncertain' as const }
         await persistPendingRequest(uncertain)
         activatePendingRequest(uncertain)
+        result = {
+          ...message.result,
+          error: 'MPC upload status is unknown. Check MPC Saved Projects before trying again to avoid creating a duplicate.',
+        }
       } else {
         pendingBridgeRequests.delete(message.requestId)
         clearTimeout(pending.timeout)
         await pendingRequestStore.delete(message.requestId)
       }
-      deliverToApp(pending.appTabId, pending.appOrigin, { channel: MPC_BRIDGE_MESSAGE, ...message.result, type: message.result.type })
+      deliverToApp(pending.appTabId, pending.appOrigin, { channel: MPC_BRIDGE_MESSAGE, ...result, type: result.type })
       sendResponse({ accepted: true })
     })().catch(error => {
       debug('project_result_persist_failed', { requestId: message.requestId, error: safeDiagnosticError(error) })
+      sendResponse({ accepted: false })
+    })
+    return true
+  }
+
+  if (message.type === 'mpc-window-action') {
+    const appOrigin = getOrigin(sender.url)
+    const appTabId = sender.tab?.id
+    if (appTabId === undefined || !CARD_EDITOR_ORIGINS.has(appOrigin) || !['focus', 'cancel'].includes(message.action) || typeof message.requestId !== 'string') {
+      sendResponse({ accepted: false })
+      return
+    }
+    void (async () => {
+      const pending = pendingBridgeRequests.get(message.requestId)
+        ?? await pendingRequestStore.get(message.requestId).then(record => record ? activatePendingRequest(record) : undefined)
+      if (!pending || pending.appTabId !== appTabId || pending.appOrigin !== appOrigin) {
+        sendResponse({ accepted: false })
+        return
+      }
+      if (message.action === 'focus') {
+        const tab = await chrome.tabs.get(pending.mpcTabId)
+        if (!MPC_SITE_ORIGINS.has(getOrigin(tab.url))) { sendResponse({ accepted: false }); return }
+        await focusMpcTab(tab)
+        sendResponse({ accepted: true })
+        return
+      }
+      if (pending.phase !== 'transferring' && pending.phase !== 'review') {
+        sendResponse({ accepted: false })
+        return
+      }
+      await sendToMpcWhenReady(pending.mpcTabId, { channel: MPC_BRIDGE_MESSAGE, type: 'cancel-mpc-project', requestId: pending.requestId })
+      pendingBridgeRequests.delete(pending.requestId)
+      clearTimeout(pending.timeout)
+      await pendingRequestStore.delete(pending.requestId)
+      notifyApp(pending.appTabId, pending.appOrigin, { channel: MPC_BRIDGE_MESSAGE, type: 'cancelled', requestId: pending.requestId })
+      sendResponse({ accepted: true })
+    })().catch(error => {
+      debug('mpc_window_action_failed', { requestId: message.requestId, action: message.action, error: safeDiagnosticError(error) })
       sendResponse({ accepted: false })
     })
     return true
@@ -381,7 +430,20 @@ chrome.tabs.onRemoved.addListener(tabId => {
       pendingBridgeRequests.delete(requestId)
       void pendingRequestStore.delete(requestId).catch(error => debug('pending_request_cleanup_failed', { requestId, error: safeDiagnosticError(error) }))
     } else if (pending.mpcTabId === tabId) {
-      expireBridgeRequest(requestId, 'The MPC tab was closed before project creation completed.')
+      if (pending.phase === 'uploading' || pending.phase === 'uncertain') {
+        const uncertain = { ...pending, phase: 'uncertain' as const }
+        void persistPendingRequest(uncertain).then(() => {
+          activatePendingRequest(uncertain)
+          notifyApp(pending.appTabId, pending.appOrigin, {
+            channel: MPC_BRIDGE_MESSAGE,
+            type: 'failed',
+            requestId,
+            error: 'The MPC window closed after upload began, so project status is unknown. Check MPC Saved Projects before trying again to avoid creating a duplicate.',
+          })
+        }).catch(error => debug('uncertain_project_state_persist_failed', { requestId, error: safeDiagnosticError(error) }))
+      } else {
+        expireBridgeRequest(requestId, 'The MPC tab was closed before upload began.')
+      }
     }
   }
 })
@@ -432,6 +494,7 @@ if (!__FIREFOX__) {
   } catch (error) {
     debug('action_setup_failed', { error: safeDiagnosticError(error) })
   }
+
 }
 
 if (!__FIREFOX__) {

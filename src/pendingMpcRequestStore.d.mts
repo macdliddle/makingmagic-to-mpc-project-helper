@@ -27,6 +27,7 @@ export interface PendingMpcRequestStore {
   countAssets(requestId: string): Promise<number>
   deleteAssets(requestId: string): Promise<void>
   findForMpcTab(mpcTabId: number, now?: number): Promise<PendingMpcRequestRecord | undefined>
+  findUnresolved(): Promise<PendingMpcRequestRecord | undefined>
   pruneExpired(now?: number): Promise<number>
   delete(requestId: string): Promise<void>
 }
