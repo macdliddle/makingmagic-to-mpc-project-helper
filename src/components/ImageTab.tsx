@@ -48,20 +48,27 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
     void (async () => {
       try {
         const sourceCards = externalRequest.cards ?? [{ name: externalRequest.name, count: externalRequest.count, frontDataUrl: externalRequest.frontDataUrl!, backDataUrl: externalRequest.backDataUrl }]
-        const assetData = new Map((externalRequest.assets ?? []).map(asset => [asset.id, asset.dataUrl]))
         const sideCache = new Map<string, CardSide>()
         const nextCards: Card[] = []
         const nextFiles: CardSide[] = []
+        const loadAssetSide = async (assetId: string, filename: string) => {
+          const cached = sideCache.get(assetId)
+          if (cached) return cached
+          const response = await chrome.runtime.sendMessage({ channel: MPC_BRIDGE_MESSAGE, type: 'mpc-get-print-asset', requestId: externalRequest.requestId, assetId })
+          if (typeof response?.asset !== 'string') throw new Error('The locally stored artwork is unavailable. Reopen the print request from Card Editor.')
+          const side = await imageSide(response.asset, filename)
+          sideCache.set(assetId, side)
+          return side
+        }
         for (const [index, source] of sourceCards.entries()) {
           const slug = source.name.replace(/[^a-z0-9_-]+/gi, '-').slice(0, 48) || `card-${index + 1}`
-          const normalized = 'frontAssetId' in source
-            ? { frontKey: source.frontAssetId, backKey: source.backAssetId, frontUrl: assetData.get(source.frontAssetId), backUrl: assetData.get(source.backAssetId), backRequired: true }
-            : { frontKey: source.frontDataUrl ?? '', backKey: source.backDataUrl ?? '', frontUrl: source.frontDataUrl, backUrl: source.backDataUrl, backRequired: false }
-          if (!normalized.frontUrl || (normalized.backRequired && !normalized.backUrl)) throw new Error('A selected card is missing its required artwork.')
-          const front = sideCache.get(normalized.frontKey) ?? await imageSide(normalized.frontUrl, `${slug}-front.png`)
-          sideCache.set(normalized.frontKey, front)
-          const back = normalized.backUrl ? sideCache.get(normalized.backKey) ?? await imageSide(normalized.backUrl, `${slug}-back.png`) : undefined
-          if (back && normalized.backKey) sideCache.set(normalized.backKey, back)
+          const isAssetReference = 'frontAssetId' in source
+          const front = isAssetReference
+            ? await loadAssetSide(source.frontAssetId, `${slug}-front.png`)
+            : await imageSide(source.frontDataUrl, `${slug}-front.png`)
+          const back = isAssetReference
+            ? await loadAssetSide(source.backAssetId, `${slug}-back.png`)
+            : source.backDataUrl ? await imageSide(source.backDataUrl, `${slug}-back.png`) : undefined
           nextCards.push({ id: `${externalRequest.requestId}-${index}`, front, back, count: source.count })
           nextFiles.push(front, ...(back ? [back] : []))
         }
