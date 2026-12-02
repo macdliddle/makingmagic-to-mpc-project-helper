@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import FloatingLabel from 'react-bootstrap/esm/FloatingLabel'
 import Form from 'react-bootstrap/esm/Form'
 import Modal from 'react-bootstrap/esm/Modal'
+import Button from 'react-bootstrap/esm/Button'
+import { ArrowLeft } from 'react-bootstrap-icons'
 import { Card } from '../types/card'
 import { Site, Unit } from '../types/mpc'
 import CardPreview from './CardPreview'
@@ -24,9 +25,13 @@ const CardPreviewModal = ({ site, unit: initialUnit, cards, onClose }: CardPrevi
 
   return (
     <Modal show fullscreen centered onHide={onClose} className='mpc-project-helper-dialog'>
-      <Modal.Header closeButton>MakingMagic.ca Project Preview</Modal.Header>
+      <Modal.Header className='mpc-project-preview-header'>
+        <Button type='button' variant='outline-primary' aria-label='Back to project' onClick={onClose}><ArrowLeft /></Button>
+        <Modal.Title>MakingMagic.ca Project Preview</Modal.Title>
+      </Modal.Header>
       <Modal.Body className='d-flex flex-column gap-2 justify-content-between overflow-hidden'>
-        <FloatingLabel controlId='floatingSelect1' label='Product'>
+        <Form.Group controlId='mpc-preview-product' className='mpc-preview-product'>
+          <Form.Label>Product</Form.Label>
           <Form.Select aria-label='Product' value={unit?.code} onChange={onUnitChange}>
             <optgroup label='Recomended'>
               {site.unitList.filter(it => it.curated !== null).map(it => (
@@ -39,7 +44,7 @@ const CardPreviewModal = ({ site, unit: initialUnit, cards, onClose }: CardPrevi
               ))}
             </optgroup>
           </Form.Select>
-        </FloatingLabel>
+        </Form.Group>
         {unit && <div className='d-flex flex-fill flex-wrap gap-2 overflow-scroll'>
           {cards.flatMap(e => Array<Card>(e.count).fill(e)).map((it, index) => <CardPreview
             key={index}

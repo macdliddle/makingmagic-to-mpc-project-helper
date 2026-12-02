@@ -38,12 +38,16 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
   const [cards, setCards] = useState<Card[]>([])
   const [modal, setModal, clearModal] = useModal()
   const [externalCards, setExternalCards] = useState<ExternalCards>()
+  const [loadingExternalProject, setLoadingExternalProject] = useState(false)
+  const [externalLoadError, setExternalLoadError] = useState('')
   const handledRequestId = useRef<string>()
   const cardCount = cards.reduce((value, card) => value + card.count, 0)
 
   useEffect(() => {
     if (!externalRequest || handledRequestId.current === externalRequest.requestId) return
     handledRequestId.current = externalRequest.requestId
+    setLoadingExternalProject(true)
+    setExternalLoadError('')
     void (async () => {
       try {
         const sourceCards = externalRequest.cards ?? [{ name: externalRequest.name, count: externalRequest.count, frontDataUrl: externalRequest.frontDataUrl!, backDataUrl: externalRequest.backDataUrl }]
@@ -80,11 +84,29 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
           resumePhase: externalRequest.resumePhase,
           resumeSettings: externalRequest.resumeSettings as Settings | undefined,
         })
-      } catch {
+      } catch (error) {
+        setExternalLoadError(error instanceof Error ? error.message : 'Unable to restore the MPC project artwork.')
         onExternalResult(externalRequest.requestId, { type: 'failed', error: 'The Card Editor image could not be decoded. No upload was started.' })
+      } finally {
+        setLoadingExternalProject(false)
       }
     })()
   }, [externalRequest, onExternalResult, setCards, setFiles])
+
+  useEffect(() => {
+    const onRuntimeMessage = (message: any) => {
+      if (message?.channel !== MPC_BRIDGE_MESSAGE || message.type !== 'cancel-mpc-project'
+        || message.requestId !== externalRequest?.requestId) return
+      setExternalCards(undefined)
+      setLoadingExternalProject(false)
+      setExternalLoadError('')
+      setCards([])
+      setFiles([])
+      clearModal()
+    }
+    chrome.runtime.onMessage.addListener(onRuntimeMessage)
+    return () => chrome.runtime.onMessage.removeListener(onRuntimeMessage)
+  }, [externalRequest?.requestId, setCards, setFiles, clearModal])
 
   return (
     <ModalContext.Provider value={[modal, setModal, clearModal]}>
@@ -95,7 +117,7 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
           cards={cards}
           unit={unit}
           setUnit={setUnit}
-          cardCount={cardCount}
+          cardCount={loadingExternalProject ? externalRequest?.count ?? cardCount : cardCount}
           externalCards={externalCards}
           onExternalResult={onExternalResult}
           onExternalUploadStarted={async (requestId, settings, retryConfirmed) => {
@@ -105,7 +127,9 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
         />
       </Modal.Header>
       <Modal.Body className='mpc-helper-body'>
-        <ImageList unit={unit} files={files} cards={cards} setCards={setCards} />
+        {loadingExternalProject ? <div className='mpc-project-restore' role='status' aria-live='polite'><span className='mpc-project-restore__spinner' aria-hidden='true' /><strong>Restoring your MakingMagic project</strong><span>Reloading locally stored card artwork after MPC sign-in…</span></div>
+          : externalLoadError ? <div className='mpc-project-restore mpc-project-restore--error' role='alert'>{externalLoadError}</div>
+            : <ImageList unit={unit} files={files} cards={cards} setCards={setCards} />}
       </Modal.Body>
       {modal}
     </ModalContext.Provider>

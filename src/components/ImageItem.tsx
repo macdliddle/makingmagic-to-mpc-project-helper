@@ -120,7 +120,7 @@ const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemP
           </div>
           <div className='mpc-card-row__content'>
             <div className='mpc-card-row__heading'>
-              <span>Card {index + 1}</span>
+              <span>{index + 1}.</span>
               <strong title={item.front?.file.name ?? 'No front image'}>{displayName(item.front?.file.name)}</strong>
             </div>
             <div className='mpc-card-row__fields'>
@@ -142,11 +142,12 @@ const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemP
                   <ImageDetails cardSide={item.back} unit={unit} size={19} goodColor='#8fd19c' badColor='#f0a66b' />
                 </div>
               </Form.Group>
-              <Form.Group controlId={`mpc-count-${item.id}`} className='mpc-card-field mpc-card-field--quantity'>
-                <Form.Control required type='number' min='1' value={item.count} onChange={onCountChange} />
-              </Form.Group>
             </div>
           </div>
+          <Form.Group controlId={`mpc-count-${item.id}`} className='mpc-card-field mpc-card-field--quantity' aria-label={`Copies for card ${index + 1}`}>
+            <Form.Control required aria-label={`Copies for card ${index + 1}`} type='number' min='1' value={item.count} onChange={onCountChange} />
+            <span className='mpc-card-row__quantity-suffix'>x</span>
+          </Form.Group>
           <Button className='mpc-card-row__remove' variant='outline-primary' aria-label={`Remove card ${index + 1}`} onClick={() => onDelete(index)}>
             <Trash />
           </Button>
