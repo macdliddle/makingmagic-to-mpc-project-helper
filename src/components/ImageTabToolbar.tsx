@@ -1,9 +1,7 @@
 import { CardSettings, CompressedImageData, Settings, UploadedImage, analysisImage, compressImageData, createAutoSplitProject, uploadImage } from 'mpc_api'
-import { Dispatch, SetStateAction, useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { CardImage } from 'react-bootstrap-icons'
 import Button from 'react-bootstrap/esm/Button'
-import Dropdown from 'react-bootstrap/esm/Dropdown'
-import Form from 'react-bootstrap/esm/Form'
 import Stack from 'react-bootstrap/esm/Stack'
 import { v4 as uuid } from 'uuid'
 import { Card, CardFaces } from '../types/card'
@@ -28,11 +26,13 @@ interface ExternalCards {
 interface SubmissionControllerProps {
   site: Site
   externalCards?: ExternalCards
+  showConfiguration: boolean
+  onConfigurationClosed: () => void
   onExternalResult: (requestId: string, result: ExternalMpcProjectOutcome) => void
   onExternalUploadStarted: (requestId: string, settings: Settings, retryConfirmed: boolean) => Promise<boolean>
 }
 
-const ExternalProjectSubmissionController = ({ site, externalCards, onExternalResult, onExternalUploadStarted }: SubmissionControllerProps) => {
+const ExternalProjectSubmissionController = ({ site, externalCards, showConfiguration, onConfigurationClosed, onExternalResult, onExternalUploadStarted }: SubmissionControllerProps) => {
   const [_, setModal, clearModal] = useContext(ModalContext)
 
   const uploadCards = async (settings: CardSettings, selectedCards: Card[]) => {
@@ -94,7 +94,7 @@ const ExternalProjectSubmissionController = ({ site, externalCards, onExternalRe
   }
 
   useEffect(() => {
-    if (!externalCards) return
+    if (!externalCards || !showConfiguration) return
     setModal(<ImageSettingsModal
       site={site}
       cards={externalCards.cards}
@@ -105,59 +105,36 @@ const ExternalProjectSubmissionController = ({ site, externalCards, onExternalRe
       projectOnly
       onCardUpload={() => undefined}
       onProjectUpload={onProjectUpload}
-      onClose={() => { onExternalResult(externalCards.requestId, { type: 'cancelled' }); clearModal() }}
+      onClose={() => { onConfigurationClosed(); onExternalResult(externalCards.requestId, { type: 'cancelled' }); clearModal() }}
     />)
-  }, [externalCards])
+  }, [externalCards, showConfiguration])
 
   return null
-}
-
-interface ProductDropdownProps {
-  site: Site
-  unit?: Unit
-  setUnit: Dispatch<SetStateAction<Unit | undefined>>
-}
-
-const ProductDropdown = ({ site, unit, setUnit }: ProductDropdownProps) => {
-  const [show, setShow] = useState(false)
-  const choose = (code: string) => {
-    const next = site.unitList.find(item => item.code === code)
-    if (next) setUnit(next)
-    setShow(false)
-  }
-  return <Dropdown show={show} onToggle={next => setShow(next)} autoClose>
-    <Dropdown.Toggle variant='outline-primary'>{unit?.name ?? 'Select Product'}</Dropdown.Toggle>
-    <Dropdown.Menu className='overflow-scroll' style={{ maxHeight: 300 }}>
-      <Dropdown.Header>Recommended</Dropdown.Header>
-      {site.unitList.filter(item => item.curated !== null).map(item => <Dropdown.Item key={item.code} eventKey={item.code} active={item.code === unit?.code} onClick={() => choose(item.code)}>{item.name}</Dropdown.Item>)}
-      <Dropdown.Header>Other</Dropdown.Header>
-      {site.unitList.filter(item => item.curated === null).map(item => <Dropdown.Item key={item.code} eventKey={item.code} active={item.code === unit?.code} onClick={() => choose(item.code)}>{item.name}</Dropdown.Item>)}
-    </Dropdown.Menu>
-  </Dropdown>
 }
 
 interface ImageTabToolbarProps {
   site: Site
   cards: Card[]
   unit?: Unit
-  setUnit: Dispatch<SetStateAction<Unit | undefined>>
   cardCount: number
   externalCards?: ExternalCards
   onExternalResult: (requestId: string, result: ExternalMpcProjectOutcome) => void
   onExternalUploadStarted: (requestId: string, settings: Settings, retryConfirmed: boolean) => Promise<boolean>
 }
 
-const ImageTabToolbar = ({ site, cards, unit, setUnit, cardCount, externalCards, onExternalResult, onExternalUploadStarted }: ImageTabToolbarProps) => {
+const ImageTabToolbar = ({ site, cards, unit, cardCount, externalCards, onExternalResult, onExternalUploadStarted }: ImageTabToolbarProps) => {
   const [_, setModal, clearModal] = useContext(ModalContext)
+  const [configurationRequestId, setConfigurationRequestId] = useState<string>()
+  useEffect(() => { setConfigurationRequestId(undefined) }, [externalCards?.requestId])
   const onPreview = () => setModal(<CardPreviewModal unit={unit} site={site} cards={cards} onClose={clearModal} />)
 
   return <>
     <Stack direction='horizontal' gap={2} className='mpc-helper-header-actions'>
-      <Form.Control className='mpc-helper-card-count' aria-label='Card count' value={`${cardCount} cards`} readOnly />
-      <ProductDropdown site={site} unit={unit} setUnit={setUnit} />
+      <output className='form-control mpc-helper-card-count' aria-label='Card count'>{cardCount} cards</output>
+      <Button className='mpc-helper-submit' variant='primary' onClick={() => externalCards && setConfigurationRequestId(externalCards.requestId)} disabled={!externalCards || cards.length === 0}>Submit</Button>
       <Button variant='outline-primary' onClick={onPreview} disabled={cards.length === 0}><CardImage /> Preview</Button>
     </Stack>
-    <ExternalProjectSubmissionController site={site} externalCards={externalCards} onExternalResult={onExternalResult} onExternalUploadStarted={onExternalUploadStarted} />
+    <ExternalProjectSubmissionController site={site} externalCards={externalCards} showConfiguration={Boolean(externalCards && configurationRequestId === externalCards.requestId)} onConfigurationClosed={() => setConfigurationRequestId(undefined)} onExternalResult={onExternalResult} onExternalUploadStarted={onExternalUploadStarted} />
   </>
 }
 

@@ -127,7 +127,7 @@ const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemP
               <Form.Group controlId={`mpc-front-${item.id}`} className='mpc-card-field mpc-card-field--front'>
                 <div className='mpc-card-field__control'>
                   <Form.Select aria-label={`Front artwork for card ${index + 1}`} value={item.front?.id ?? ''} onChange={onFrontChange}>
-                    <option value=''>Drag here</option>
+                    <option value=''>Nothing</option>
                     {files.map(cardSide => <option key={cardSide.id} value={cardSide.id}>{cardSide.file.name}</option>)}
                   </Form.Select>
                   <ImageDetails cardSide={item.front} unit={unit} size={19} goodColor='#8fd19c' badColor='#f0a66b' />
@@ -136,7 +136,7 @@ const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemP
               <Form.Group controlId={`mpc-back-${item.id}`} className='mpc-card-field mpc-card-field--back'>
                 <div className='mpc-card-field__control'>
                   <Form.Select aria-label={`Back artwork for card ${index + 1}`} value={item.back?.id ?? ''} onChange={onBackChange}>
-                    <option value=''>Drag here</option>
+                    <option value=''>Nothing</option>
                     {files.map(cardSide => <option key={cardSide.id} value={cardSide.id}>{cardSide.file.name}</option>)}
                   </Form.Select>
                   <ImageDetails cardSide={item.back} unit={unit} size={19} goodColor='#8fd19c' badColor='#f0a66b' />
@@ -145,8 +145,10 @@ const ImageItem = ({ index, item, files, unit, onChange, onDelete, }: ImageItemP
             </div>
           </div>
           <Form.Group controlId={`mpc-count-${item.id}`} className='mpc-card-field mpc-card-field--quantity' aria-label={`Copies for card ${index + 1}`}>
+            <span className='mpc-card-row__quantity-control'>
             <Form.Control required aria-label={`Copies for card ${index + 1}`} type='number' min='1' value={item.count} onChange={onCountChange} />
             <span className='mpc-card-row__quantity-suffix'>x</span>
+            </span>
           </Form.Group>
           <Button className='mpc-card-row__remove' variant='outline-primary' aria-label={`Remove card ${index + 1}`} onClick={() => onDelete(index)}>
             <Trash />

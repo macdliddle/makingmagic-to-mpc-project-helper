@@ -214,7 +214,7 @@
 .mpc-card-list__items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 10px; padding: 12px; border: 0; background: transparent; }
 .mpc-card-row {
   display: grid;
-  grid-template-columns: 14px 88px minmax(0, 1fr) 70px 42px;
+  grid-template-columns: 14px 88px minmax(0, 1fr) 70px;
   align-items: start;
   gap: 10px;
   min-width: 0;
@@ -233,14 +233,16 @@
 .mpc-card-field { display: grid; gap: 0; min-width: 0; margin: 0; }
 .mpc-card-field--front { grid-column: 1; grid-row: 1; }
 .mpc-card-field--back { grid-column: 1; grid-row: 2; }
-.mpc-card-field--quantity { grid-column: 4; grid-row: 1; justify-self: end; align-self: center; display:flex; align-items:center; gap:4px; width:100%; }
+.mpc-card-field--quantity { grid-column: 4; grid-row: 1; justify-self: end; align-self: center; width:100%; }
 .mpc-card-field > label,
 .mpc-settings-field > label { margin: 0; color: #cbbd9b; font-size: .76rem; font-weight: 750; letter-spacing: .035em; }
 .mpc-card-field__control { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .mpc-card-field__control .form-select { min-width: 0; }
-.mpc-card-field--quantity .form-control { min-width: 0; min-height: 40px; padding: 6px; }
+.mpc-card-row__quantity-control { display:flex; align-items:center; min-width:0; min-height:40px; overflow:hidden; border:1px solid #5a544b; border-radius:8px; background:#171717; }
+.mpc-card-field--quantity .form-control { min-width: 0; min-height: 38px; padding: 6px; border:0; background:transparent; box-shadow:none; }
 .mpc-card-row__quantity-suffix { color:#d3b47c; font-weight:750; }
-.mpc-card-row__remove { display: grid; place-items: center; width: 40px; min-width: 40px; padding: 0; }
+.mpc-card-row__quantity-suffix { padding:0 8px 0 2px; }
+.mpc-card-row__remove { grid-column:4; grid-row:2; justify-self:end; display:grid; place-items:center; width:40px; min-width:40px; padding:0; }
 .mpc-image-item__preview { position: relative; width: 88px; height: 112px; flex-basis: 88px; overflow: visible; border: 0; border-radius: 0; }
 .mpc-image-item__preview img { position: absolute; width: 61px; height: 88px; border: 1px solid #8c6b24; border-radius: 5px; background:#171614; object-fit:cover; box-shadow:0 3px 8px #0009; transition:transform .14s ease; }
 .mpc-image-item__back-preview { top:0; left:0; z-index:1; }
@@ -251,15 +253,17 @@
 .mpc-image-item__empty-front { right:0;bottom:0;z-index:2; }
 .mpc-helper-header { position:relative; z-index:20; display:flex; align-items:center; gap:18px; overflow:visible!important; }
 .mpc-helper-header .modal-title { flex:0 0 auto; }
-.mpc-helper-header-actions { min-width:0; margin-left:auto; margin-right:0; }
-.mpc-helper-header-actions .dropdown { position:static; }
-.mpc-helper-header-actions .dropdown-menu { z-index:2050; }
-.mpc-helper-card-count { width:110px; min-width:110px; border-color:#5a544b; background:#171717!important; color:#f3d98b!important; text-align:center; }
+.mpc-helper-header-actions { position:absolute; left:50%; transform:translateX(-50%); min-width:0; margin:0; }
+.mpc-helper-card-count { display:flex; align-items:center; justify-content:center; width:110px; min-width:110px; border-color:#5a544b; background:#171717!important; color:#f3d98b!important; text-align:center; }
+.mpc-helper-submit { border-color:#d3b47c!important; background:#d3b47c!important; color:#17120a!important; font-weight:750!important; animation:mpc-submit-glow 2.2s ease-in-out infinite; }
+.mpc-helper-submit:hover:not(:disabled) { box-shadow:0 0 0 4px #d3b47c33,0 0 18px #d3b47c66; }
+@keyframes mpc-submit-glow { 0%,100% { box-shadow:0 0 0 0 #d3b47c00; } 50% { box-shadow:0 0 0 4px #d3b47c2b,0 0 14px #d3b47c55; } }
+@media (prefers-reduced-motion:reduce) { .mpc-helper-submit { animation:none; } }
 .mpc-helper-body { display:flex; min-height:0; flex-direction:column; overflow:hidden!important; }
 .mpc-helper-body .mpc-card-list { width:100%; min-height:0; }
 .mpc-project-helper-dialog .card-count { color: #f3d98b; font-weight: 750; }
 .mpc-project-preview-header { display:flex; align-items:center; gap:12px; }
-.mpc-project-preview-header .modal-title { margin:0; }
+.mpc-project-preview-header .modal-title { flex:1 1 auto; margin:0!important; text-align:left; }
 .mpc-preview-product { display:grid; gap:6px; }
 .mpc-preview-product > label { margin:0; color:#cbbd9b; font-size:.84rem; font-weight:700; }
 .mpc-project-restore { display:grid; min-height:40vh; align-content:center; justify-items:center; gap:12px; padding:30px; color:#f7efe1; text-align:center; }
@@ -282,7 +286,6 @@
   background: #211f1c;
 }
 .mpc-project-settings-dialog .modal-header { padding: 16px 20px; background: #28251f; }
-.mpc-settings-eyebrow { margin-bottom: 3px; color: #cbbd9b; font-size: .68rem; font-weight: 800; letter-spacing: .1em; }
 .mpc-project-settings-dialog .modal-title { color: #f3d98b; font-size: 1.25rem; font-weight: 750; }
 .mpc-project-settings-dialog .modal-body { overflow: auto; padding: 18px 20px; }
 .mpc-settings-intro { margin: 0 0 16px; color: #c8c0b3; line-height: 1.5; }
@@ -314,12 +317,12 @@
 @media (max-width: 760px) {
   .mpc-project-helper-dialog .modal-body { padding: 12px; }
   .mpc-card-list__items { grid-template-columns:1fr; }
-  .mpc-card-row { grid-template-columns: 12px 54px minmax(0, 1fr) 48px 34px; gap: 7px; padding: 8px; }
+  .mpc-card-row { grid-template-columns: 12px 54px minmax(0, 1fr) 48px; gap: 7px; padding: 8px; }
   .mpc-image-item__preview { width: 74px; height: 100px; flex-basis: 74px; }
   .mpc-image-item__preview img,.mpc-image-item__empty-back,.mpc-image-item__empty-front { width:54px;height:78px; }
   .mpc-helper-header { flex-wrap:wrap; }
-  .mpc-helper-header-actions { order:3; width:100%; margin:0; }
-  .mpc-helper-header-actions .form-control { width:80px; min-width:80px; }
+  .mpc-helper-header-actions { position:static; order:3; width:100%; justify-content:center; transform:none; margin:0; }
+  .mpc-helper-card-count { width:80px; min-width:80px; }
   .mpc-settings-grid { grid-template-columns: 1fr; }
   .mpc-settings-field--wide,
   .mpc-resume-warning { grid-column: auto; }

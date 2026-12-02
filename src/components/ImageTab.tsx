@@ -33,7 +33,7 @@ interface ImageTabProps {
 }
 
 const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) => {
-  const [unit, setUnit] = useState<Unit>()
+  const [unit] = useState<Unit | undefined>(() => site.unitList[0])
   const [files, setFiles] = useState<CardSide[]>([])
   const [cards, setCards] = useState<Card[]>([])
   const [modal, setModal, clearModal] = useModal()
@@ -116,7 +116,6 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
           site={site}
           cards={cards}
           unit={unit}
-          setUnit={setUnit}
           cardCount={loadingExternalProject ? externalRequest?.count ?? cardCount : cardCount}
           externalCards={externalCards}
           onExternalResult={onExternalResult}
