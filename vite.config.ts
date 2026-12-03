@@ -31,7 +31,7 @@ export default defineConfig({
           background: { scripts: ['src/background.ts'] },
           browser_specific_settings: {
             gecko: {
-              id: 'mpc-project-helper@macdliddle.github.io',
+              id: 'makingmagic-to-mpc-project-helper@makingmagic.ca',
               data_collection_permissions: { required: ['websiteContent'] },
             },
           },
