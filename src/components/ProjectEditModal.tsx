@@ -27,7 +27,7 @@ const ProjectEditModal = ({ project: initialProject, index, onClose, onSave }: P
   }
 
   return (
-    <Modal show fullscreen centered onHide={onClose} className='mpc-project-helper-dialog'>
+    <Modal show fullscreen centered onHide={onClose} className='makingmagic-to-mpc-project-helper-dialog'>
       <Modal.Header closeButton className='row-gap-2'>
         <PencilSquare /> {project.name}
       </Modal.Header>

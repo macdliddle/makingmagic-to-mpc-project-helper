@@ -39,14 +39,14 @@ const App = () => {
   const site = data ? new Site(data) : null
 
   return (
-    <Modal show={show} fullscreen centered onHide={onHide} className='mpc-project-helper-dialog overscroll-hidden'>
+    <Modal show={show} fullscreen centered onHide={onHide} className='makingmagic-to-mpc-project-helper-dialog overscroll-hidden'>
       {site ? <ImageTab
         site={site}
         externalRequest={externalRequest}
         onExternalResult={onExternalResult}
       /> : <>
         <Modal.Header closeButton><Modal.Title>MakingMagic.ca Project</Modal.Title></Modal.Header>
-        <Modal.Body>MPC Project Helper is not compatible with {location.host}</Modal.Body>
+        <Modal.Body>MakingMagic to MPC Project Helper 2.200 is not compatible with {location.host}</Modal.Body>
       </>}
     </Modal>
   )

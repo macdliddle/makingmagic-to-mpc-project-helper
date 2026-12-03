@@ -9,7 +9,7 @@ import { normalizeMpcHomepageBanners } from '../src/mpcBannerData.mjs'
 const png = 'data:image/png;base64,AA=='
 const request = { channel: MPC_BRIDGE_MESSAGE, type: 'print-request', requestId: '8aa6e6d0-780d-4f4d-8f9d-4a4ca1c62015', name: 'Test Card', count: 1, frontDataUrl: png }
 
-test('Firefox retains the toolbar fallback without permission-request APIs or unsafe click paths', async () => {
+test('Firefox retains the toolbar fallback with origin-checked permission requests', async () => {
   const background = await readFile(new URL('../src/background.ts', import.meta.url), 'utf8')
   const actionHandler = await readFile(new URL('../src/firefoxAction.mjs', import.meta.url), 'utf8')
   const firefoxBranch = background.split('} else {', 1)[1]?.split('\n}\n\nif (!__FIREFOX__)', 1)[0] ?? ''
@@ -17,12 +17,14 @@ test('Firefox retains the toolbar fallback without permission-request APIs or un
   assert.match(background, /chrome\.action\.onClicked\.addListener/u)
   assert.match(background, /allowedCardEditorUrl: isAllowedCardEditorUrl/u)
   assert.match(actionHandler, /chromeApi\.scripting\.executeScript/u)
+  assert.match(actionHandler, /chromeApi\.permissions\.request/u)
+  assert.match(actionHandler, /https:\/\/makingmagic\.ca/u)
   assert.match(background, /chrome\.action\.enable\(\)/u)
   assert.doesNotMatch(firefoxBranch, /chrome\.action\.disable\(/u)
   assert.doesNotMatch(firefoxBranch, /tabs\.onUpdated\.addListener/u)
   assert.doesNotMatch(background, /injectBridgeIfAllowed/u)
   assert.match(background, /health_check_received/u)
-  assert.match(background, /const DEBUG = true/u)
+  assert.match(background, /const DEBUG = import\.meta\.env\.DEV/u)
   assert.ok(background.indexOf('chrome.action.onClicked.addListener(tab => { void handleFirefoxActionClick(tab) })') < background.indexOf('chrome.action.enable()'))
 })
 
@@ -187,6 +189,8 @@ test('MPC page shows an early loading overlay and the project settings keep conf
   assert.match(background, /type: 'show-project-loading'/u)
   assert.match(background, /message\.type === 'mpc-page-loading-ready'/u)
   assert.match(overlay, /Opening MPC and preparing your selected cards/u)
+  assert.doesNotMatch(overlay, /innerHTML/u)
+  assert.match(overlay, /shadow\.append\(stylesheet, notice\)/u)
   assert.match(overlay, /mpc-page-loading-ready/u)
   assert.match(settings, /mpc-settings-summary/u)
   assert.match(settings, /Selected cards/u)
@@ -291,13 +295,13 @@ test('Firefox auto-loads the bridge on local editor hosts while preserving exact
   assert.ok(mpcScript)
   assert.ok(manifest.permissions.includes('scripting'))
   assert.ok(manifest.permissions.includes('activeTab'))
-  assert.equal(Object.hasOwn(manifest, 'optional_host_permissions'), false)
+  assert.deepEqual(manifest.optional_host_permissions, ['https://makingmagic.ca/*', 'https://www.makingmagic.ca/*'])
   assert.ok(manifest.host_permissions.includes('https://www.makeplayingcards.com/*'))
   assert.ok(manifest.host_permissions.includes('http://127.0.0.1/*'))
   assert.ok(manifest.host_permissions.includes('http://localhost/*'))
   assert.ok(manifest.host_permissions.includes('https://api.makingmagic.ca/*'))
-  assert.ok(manifest.host_permissions.includes('https://makingmagic.ca/*'))
-  assert.ok(manifest.host_permissions.includes('https://www.makingmagic.ca/*'))
+  assert.equal(manifest.host_permissions.includes('https://makingmagic.ca/*'), false)
+  assert.equal(manifest.host_permissions.includes('https://www.makingmagic.ca/*'), false)
   assert.ok(manifest.host_permissions.every(permission => !permission.includes('localhost') && !permission.includes('127.0.0.1') || permission === 'http://127.0.0.1/*' || permission === 'http://localhost/*'))
   assert.ok(sourceManifest.host_permissions.includes('https://www.makeplayingcards.com/*'))
   assert.ok(sourceManifest.host_permissions.includes('http://127.0.0.1:4174/'))
@@ -311,7 +315,7 @@ test('Firefox auto-loads the bridge on local editor hosts while preserving exact
   })
   assert.ok(transformed.content_scripts.some(script => script.js.includes('src/bridgeContent.js')))
   assert.ok(transformed.permissions.includes('activeTab'))
-  assert.equal(Object.hasOwn(transformed, 'optional_host_permissions'), false)
+  assert.deepEqual(transformed.optional_host_permissions, ['https://makingmagic.ca/*', 'https://www.makingmagic.ca/*'])
   assert.ok(transformed.host_permissions.includes('https://api.makingmagic.ca/*'))
 })
 

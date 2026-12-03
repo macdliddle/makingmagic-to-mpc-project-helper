@@ -132,9 +132,9 @@ const ImageTabToolbar = ({ site, cards, unit, cardCount, externalCards, onExtern
   const onPreview = () => setModal(<CardPreviewModal unit={unit} site={site} cards={cards} onClose={clearModal} />)
 
   return <>
-    <Stack direction='horizontal' gap={2} className='mpc-helper-header-actions'>
-      <output className='form-control mpc-helper-card-count' aria-label='Card count'>{cardCount} cards</output>
-      <Button className='mpc-helper-submit' variant='primary' onClick={() => externalCards && setConfigurationRequestId(externalCards.requestId)} disabled={!externalCards || cards.length === 0}>Submit Project</Button>
+    <Stack direction='horizontal' gap={2} className='makingmagic-to-mpc-project-helper-header-actions'>
+      <output className='form-control makingmagic-to-mpc-project-helper-card-count' aria-label='Card count'>{cardCount} cards</output>
+      <Button className='makingmagic-to-mpc-project-helper-submit' variant='primary' onClick={() => externalCards && setConfigurationRequestId(externalCards.requestId)} disabled={!externalCards || cards.length === 0}>Submit Project</Button>
       <Button variant='outline-primary' onClick={onPreview} disabled={cards.length === 0}><CardImage /> Preview</Button>
     </Stack>
     <ExternalProjectSubmissionController site={site} externalCards={externalCards} showConfiguration={Boolean(externalCards && configurationRequestId === externalCards.requestId)} onConfigurationClosed={() => setConfigurationRequestId(undefined)} onExternalResult={onExternalResult} onExternalUploadStarted={onExternalUploadStarted} />

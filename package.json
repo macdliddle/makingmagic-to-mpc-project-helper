@@ -1,7 +1,7 @@
 {
-  "name": "mpc_project_helper",
+  "name": "makingmagic-to-mpc-project-helper",
   "private": true,
-  "version": "2.1.12",
+  "version": "2.200",
   "type": "module",
   "license": "ISC",
   "scripts": {
@@ -11,8 +11,10 @@
     "build": "vite build",
     "prebuild:firefox": "npm run prebuild",
     "build:firefox": "node bin/build_firefox.mjs",
+    "package:store": "npm run build && npm run build:firefox && node bin/prepare_store_packages.mjs",
     "lint:firefox": "npx --yes web-ext@10.8.0 lint --source-dir dist-firefox",
     "package:firefox": "npm run build:firefox && npx --yes web-ext@10.8.0 build --source-dir dist-firefox --artifacts-dir web-ext-artifacts --overwrite-dest",
+    "test": "node --test tests/*.test.mjs",
     "zip": "yarn run build && yarn tsx bin/zip.ts",
     "test:bridge": "node --test tests/bridgeProtocol.test.mjs"
   },
@@ -44,5 +46,6 @@
     "vite-plugin-web-extension": "^4.1.1",
     "webextension-polyfill": "^0.10.0",
     "zip-a-folder": "^3.1.6"
-  }
+  },
+  "description": "Send user-approved MakingMagic card artwork to MakePlayingCards through your browser."
 }

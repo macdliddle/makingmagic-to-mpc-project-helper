@@ -44,7 +44,7 @@ const AutofillModal = ({ cardSides, onAdd, onClose }: AutofillModalProps) => {
   }
 
   return (
-    <Modal show centered fullscreen onHide={onClose} className='mpc-project-helper-dialog'>
+    <Modal show centered fullscreen onHide={onClose} className='makingmagic-to-mpc-project-helper-dialog'>
       <Modal.Header closeButton>Autofill Options</Modal.Header>
       <Modal.Body>
         <div className='d-flex flex-column gap-2 flex-fill'>

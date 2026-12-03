@@ -33,7 +33,25 @@ function showLoading(requestId: string) {
   }
   overlayHost = host
   const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
-  shadow.innerHTML = `<link rel="stylesheet" href="${chrome.runtime.getURL('mpc-loading.css')}"><div class="notice" role="status" aria-live="polite"><i class="spinner" aria-hidden="true"></i><div><strong>MakingMagic.ca Project</strong><span>Opening MPC and preparing your selected cards…</span></div></div>`
+  shadow.replaceChildren()
+  const stylesheet = document.createElement('link')
+  stylesheet.rel = 'stylesheet'
+  stylesheet.href = chrome.runtime.getURL('mpc-loading.css')
+  const notice = document.createElement('div')
+  notice.className = 'notice'
+  notice.setAttribute('role', 'status')
+  notice.setAttribute('aria-live', 'polite')
+  const spinner = document.createElement('i')
+  spinner.className = 'spinner'
+  spinner.setAttribute('aria-hidden', 'true')
+  const message = document.createElement('div')
+  const title = document.createElement('strong')
+  title.textContent = 'MakingMagic.ca Project'
+  const detail = document.createElement('span')
+  detail.textContent = 'Opening MPC and preparing your selected cards…'
+  message.append(title, detail)
+  notice.append(spinner, message)
+  shadow.append(stylesheet, notice)
 }
 
 function hideLoading(requestId?: string) {
