@@ -17,7 +17,16 @@ export const MPC_SITE_ORIGINS = new Set([
 ])
 
 export function isAllowedCardEditorUrl(value) {
-  try { return CARD_EDITOR_ORIGINS.has(new URL(value).origin) }
+  try {
+    const url = new URL(value)
+    if (!CARD_EDITOR_ORIGINS.has(url.origin)) return false
+    // The MakingMagic origin also hosts unrelated pages. Only the CCE SPA
+    // route may use the extension bridge; localhost remains scoped by origin.
+    if (url.origin === 'https://makingmagic.ca' || url.origin === 'https://www.makingmagic.ca') {
+      return url.pathname === '/tools/card-editor' || url.pathname.startsWith('/tools/card-editor/')
+    }
+    return true
+  }
   catch { return false }
 }
 

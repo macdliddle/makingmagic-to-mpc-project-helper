@@ -116,6 +116,16 @@ test('bridge does not install or announce on a non-editor loopback port', () => 
   installCardEditorBridge({ windowRef, runtime, onDiagnostic, appOrigin: 'http://127.0.0.1:4174' })
 })
 
+test('production bridge does not install on other MakingMagic routes', () => {
+  const windowRef = {
+    location: { origin: 'https://www.makingmagic.ca', href: 'https://www.makingmagic.ca/account/profile' },
+    addEventListener: () => assert.fail('Unexpected page listener'),
+    postMessage: () => assert.fail('Unexpected bridge message'),
+  }
+  const runtime = { onMessage: { addListener: () => assert.fail('Unexpected runtime listener') } }
+  installCardEditorBridge({ windowRef, runtime })
+})
+
 test('bridge probe accepts only the expected channel and a UUID', () => {
   assert.equal(isCardEditorBridgeProbe({ channel: MPC_BRIDGE_MESSAGE, type: 'bridge-probe', requestId: request.requestId }), true)
   assert.equal(isCardEditorBridgeProbe({ channel: MPC_BRIDGE_MESSAGE, type: 'bridge-probe', requestId: 'invalid' }), false)
@@ -133,6 +143,10 @@ test('only exact authorized Card Editor origins are enabled for the bridge', () 
   assert.equal(isAllowedCardEditorUrl('http://localhost:4174'), true)
   assert.equal(isAllowedCardEditorUrl('http://localhost:4175'), false)
   assert.equal(isAllowedCardEditorUrl('https://makingmagic.ca.evil.com'), false)
+  assert.equal(isAllowedCardEditorUrl('https://makingmagic.ca/'), false)
+  assert.equal(isAllowedCardEditorUrl('https://www.makingmagic.ca/tools/card-editor'), true)
+  assert.equal(isAllowedCardEditorUrl('https://www.makingmagic.ca/tools/card-editor/create/abc'), true)
+  assert.equal(isAllowedCardEditorUrl('https://makingmagic.ca/tools/card-editorial'), false)
   assert.equal(isAllowedCardEditorUrl(''), false)
   assert.equal(isAllowedCardEditorUrl(undefined), false)
   assert.equal(isAllowedCardEditorUrl('not a url'), false)
@@ -259,6 +273,7 @@ test('Firefox auto-loads the bridge on local editor hosts while preserving exact
   const sourceManifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'))
   const manifest = createFirefoxManifest(sourceManifest)
   const bridgeScript = manifest.content_scripts.find(script => script.js.includes('src/bridgeContent.ts'))
+  const productionBridgeScript = manifest.content_scripts.find(script => script.js.includes('src/bridgeContent.ts') && script.matches.includes('https://www.makingmagic.ca/*'))
   const mpcScript = manifest.content_scripts.find(script => script.js.includes('src/content.tsx'))
 
   assert.ok(bridgeScript)
@@ -270,6 +285,9 @@ test('Firefox auto-loads the bridge on local editor hosts while preserving exact
     'http://127.0.0.1:5173/*',
     'http://localhost:5173/*',
   ])
+  assert.ok(productionBridgeScript)
+  assert.deepEqual(productionBridgeScript.matches, ['https://makingmagic.ca/*', 'https://www.makingmagic.ca/*'])
+  assert.equal(Object.hasOwn(productionBridgeScript, 'include_globs'), false)
   assert.ok(mpcScript)
   assert.ok(manifest.permissions.includes('scripting'))
   assert.ok(manifest.permissions.includes('activeTab'))
@@ -278,7 +296,9 @@ test('Firefox auto-loads the bridge on local editor hosts while preserving exact
   assert.ok(manifest.host_permissions.includes('http://127.0.0.1/*'))
   assert.ok(manifest.host_permissions.includes('http://localhost/*'))
   assert.ok(manifest.host_permissions.includes('https://api.makingmagic.ca/*'))
-  assert.ok(manifest.host_permissions.every(permission => !permission.includes('makingmagic.ca') || permission === 'https://api.makingmagic.ca/*'))
+  assert.ok(manifest.host_permissions.includes('https://makingmagic.ca/*'))
+  assert.ok(manifest.host_permissions.includes('https://www.makingmagic.ca/*'))
+  assert.ok(manifest.host_permissions.every(permission => !permission.includes('localhost') && !permission.includes('127.0.0.1') || permission === 'http://127.0.0.1/*' || permission === 'http://localhost/*'))
   assert.ok(sourceManifest.host_permissions.includes('https://www.makeplayingcards.com/*'))
   assert.ok(sourceManifest.host_permissions.includes('http://127.0.0.1:4174/'))
 

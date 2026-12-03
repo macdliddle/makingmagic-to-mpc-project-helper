@@ -11,6 +11,13 @@ export function createFirefoxManifest(manifest) {
     }
   })
   const localBridgeMatches = [...new Set(localBridgeGlobs.map(glob => `http://${new URL(glob).hostname}/*`))]
+  const productionBridgeMatches = (bridgeScript?.matches ?? []).filter(value => {
+    try {
+      const url = new URL(value.replace(/\*.*$/u, ''))
+      return url.protocol === 'https:' && ['makingmagic.ca', 'www.makingmagic.ca'].includes(url.hostname)
+    } catch { return false }
+  })
+  const productionBridgeOrigins = new Set(productionBridgeMatches.map(normalizeOriginPattern))
   const cardEditorOrigins = new Set((bridgeScript?.matches ?? []).map(normalizeOriginPattern))
   const { optional_host_permissions: _optionalHostPermissions, ...manifestWithoutOptionalHosts } = manifest
   return {
@@ -23,15 +30,18 @@ export function createFirefoxManifest(manifest) {
         !cardEditorOrigins.has(normalizeOriginPattern(permission)) &&
         !permission.includes('127.0.0.1') &&
         !permission.includes('localhost') &&
-        (!permission.includes('makingmagic.ca') || permission === 'https://api.makingmagic.ca/*')),
+        (!permission.includes('makingmagic.ca') || permission === 'https://api.makingmagic.ca/*' || productionBridgeOrigins.has(normalizeOriginPattern(permission)))),
       'http://127.0.0.1/*',
       'http://localhost/*',
+      ...productionBridgeMatches,
     ],
     content_scripts: (manifest.content_scripts ?? []).flatMap(script => {
       if (!isBridgeContentScript(script)) return [script]
-      return localBridgeMatches.length
-        ? [{ ...script, matches: localBridgeMatches, include_globs: localBridgeGlobs }]
-        : []
+      const { include_globs: _includeGlobs, ...bridgeScriptBase } = script
+      return [
+        ...(localBridgeMatches.length ? [{ ...bridgeScriptBase, matches: localBridgeMatches, include_globs: localBridgeGlobs }] : []),
+        ...(productionBridgeMatches.length ? [{ ...bridgeScriptBase, matches: productionBridgeMatches }] : []),
+      ]
     }),
   }
 }
