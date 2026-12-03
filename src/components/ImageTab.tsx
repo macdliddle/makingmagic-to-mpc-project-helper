@@ -6,6 +6,7 @@ import ImageList from './ImageList'
 import ImageTabToolbar from './ImageTabToolbar'
 import Modal from 'react-bootstrap/esm/Modal'
 import { ModalContext, useModal } from './util'
+import ottoLogo from '../assets/MakingMagic-Otto.svg'
 import { decodePngDataUrl, MPC_BRIDGE_MESSAGE, type ExternalMpcProjectOutcome, type ExternalMpcPrintRequest } from '../bridgeProtocol.mjs'
 
 type ExternalCards = { requestId: string; name: string; cards: Card[]; resumePhase?: 'review' | 'uploading' | 'uncertain'; resumeSettings?: Settings }
@@ -111,7 +112,7 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
   return (
     <ModalContext.Provider value={[modal, setModal, clearModal]}>
       <Modal.Header className='makingmagic-to-mpc-project-helper-header' closeButton>
-        <Modal.Title>MakingMagic.ca Project</Modal.Title>
+        <Modal.Title className="makingmagic-project-title"><img src={ottoLogo} alt="" />MakingMagic.ca Project</Modal.Title>
         <ImageTabToolbar
           site={site}
           cards={cards}

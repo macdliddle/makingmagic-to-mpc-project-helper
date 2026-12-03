@@ -370,3 +370,6 @@
 .mpc-home-banner__dot[aria-current='true'] { background:#f3d98b; }
 @media (prefers-reduced-motion:reduce) { .mpc-home-banner * { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }
 @media (max-width:650px) { .mpc-upload-progress__footer { align-items:flex-start; flex-direction:column; } }
+
+.makingmagic-project-title { display: inline-flex; align-items: center; gap: 10px; }
+.makingmagic-project-title img { width: 36px; height: 36px; flex: none; }

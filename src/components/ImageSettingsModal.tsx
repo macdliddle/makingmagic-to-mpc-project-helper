@@ -6,6 +6,7 @@ import Form from 'react-bootstrap/esm/Form'
 import Modal from 'react-bootstrap/esm/Modal'
 import { Card } from '../types/card'
 import { CardStock, Finish, Packaging, PrintType, Site, Unit } from '../types/mpc'
+import ottoLogo from '../assets/MakingMagic-Otto.svg'
 import { DEFAULT_MPC_CARD_STOCK_CODE, resolveDefaultCardStock } from '../defaultCardStock.mjs'
 
 
@@ -170,7 +171,7 @@ const ImageSettingsModal = ({ site, unit: initialUnit, cards, onCardUpload, onPr
     <Modal show centered onHide={onClose} className='mpc-project-settings-dialog'>
       <Modal.Header closeButton>
         <div>
-          <Modal.Title>{projectOnly ? 'Submit MPC Project' : 'Image upload'}</Modal.Title>
+          <Modal.Title className='makingmagic-project-title'><img src={ottoLogo} alt='' />{projectOnly ? 'Submit MPC Project' : 'Image upload'}</Modal.Title>
         </div>
       </Modal.Header>
       <Modal.Body>

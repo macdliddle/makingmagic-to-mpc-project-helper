@@ -1,5 +1,7 @@
 # MakingMagic to MPC Project Helper 2.200
 
+<p><img src="src/assets/MakingMagic-Otto.svg" width="88" alt="MakingMagic Otto mascot holding a card" /></p>
+
 The MakingMagic to MPC Project Helper 2.200 moves card artwork from a supported MakingMagic card editor to a project in [MakePlayingCards (MPC)](https://www.makeplayingcards.com/). The extension runs in your browser and uses your existing MPC browser session. MakingMagic does not receive the artwork as part of this extension transfer.
 
 This is an optional convenience for people using MakingMagic's card editors. You can also use MPC's own site and upload artwork yourself.
