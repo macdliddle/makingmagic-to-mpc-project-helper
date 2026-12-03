@@ -1,6 +1,6 @@
 export {}
 
-import { CARD_EDITOR_ORIGINS, isAllowedCardEditorUrl, isCardEditorPrintRequest, isPngDataUrl, isProjectResult, MAX_SINGLE_IMAGE_BYTES, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
+import { isAllowedCardEditorUrl, isCardEditorPrintRequest, isPngDataUrl, isProjectResult, MAX_SINGLE_IMAGE_BYTES, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
 import { createFirefoxActionClickHandler } from './firefoxAction.mjs'
 import { createPendingMpcRequestStore, type PendingMpcRequestRecord } from './pendingMpcRequestStore.mjs'
 import { normalizeMpcHomepageBanners } from './mpcBannerData.mjs'
@@ -35,7 +35,7 @@ function deliverToApp(appTabId: number, appOrigin: string, message: unknown) {
 
 function notifyApp(appTabId: number, appOrigin: string, message: unknown) {
   void chrome.tabs.get(appTabId).then(tab => {
-    if (getOrigin(tab.url) !== appOrigin || !CARD_EDITOR_ORIGINS.has(appOrigin)) return
+    if (getOrigin(tab.url) !== appOrigin || !isAllowedCardEditorUrl(tab.url)) return
     return chrome.tabs.sendMessage(appTabId, message, { frameId: 0 })
   }).catch(() => undefined)
 }
@@ -165,8 +165,9 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
 
   if (message.type === 'bridge-health-check') {
     const appOrigin = getOrigin(sender.url)
-    debug('health_check_received', { tabId: sender.tab?.id ?? null, origin: appOrigin || null, allowlisted: CARD_EDITOR_ORIGINS.has(appOrigin) })
-    if (!sender.tab?.id || !CARD_EDITOR_ORIGINS.has(appOrigin)) {
+    const allowed = isAllowedCardEditorUrl(sender.url)
+    debug('health_check_received', { tabId: sender.tab?.id ?? null, origin: appOrigin || null, allowlisted: allowed })
+    if (!sender.tab?.id || !allowed) {
       sendResponse({ ready: false })
       return
     }
@@ -289,7 +290,7 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
   if (message.type === 'card-editor-mpc-asset-transfer') {
     const appTabId = sender.tab?.id
     const appOrigin = getOrigin(sender.url)
-    if (appTabId === undefined || !CARD_EDITOR_ORIGINS.has(appOrigin) || !isPngDataUrl(message.dataUrl)) {
+    if (appTabId === undefined || !isAllowedCardEditorUrl(sender.url) || !isPngDataUrl(message.dataUrl)) {
       sendResponse({ accepted: false, error: 'The artwork transfer was not valid for this Card Editor origin.' })
       return
     }
@@ -362,7 +363,7 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
 
   if (message.type === 'card-editor-mpc-request') {
     const appOrigin = getOrigin(sender.url)
-    if (!sender.tab?.id || !CARD_EDITOR_ORIGINS.has(appOrigin) || !isCardEditorPrintRequest({ ...message, type: 'print-request' })) {
+    if (!sender.tab?.id || !isAllowedCardEditorUrl(sender.url) || !isCardEditorPrintRequest({ ...message, type: 'print-request' })) {
       sendResponse({ accepted: false, error: 'The Card Editor origin or request is not authorized.' })
       return
     }
@@ -460,7 +461,7 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
   if (message.type === 'mpc-window-action') {
     const appOrigin = getOrigin(sender.url)
     const appTabId = sender.tab?.id
-    if (appTabId === undefined || !CARD_EDITOR_ORIGINS.has(appOrigin) || !['focus', 'cancel'].includes(message.action) || typeof message.requestId !== 'string') {
+    if (appTabId === undefined || !isAllowedCardEditorUrl(sender.url) || !['focus', 'cancel'].includes(message.action) || typeof message.requestId !== 'string') {
       sendResponse({ accepted: false })
       return
     }

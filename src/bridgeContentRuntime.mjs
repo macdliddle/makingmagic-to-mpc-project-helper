@@ -1,7 +1,7 @@
-import { CARD_EDITOR_ORIGINS, isCardEditorAssetTransfer, isCardEditorBridgeProbe, isCardEditorPrintRequest, MPC_BRIDGE_MESSAGE } from './bridgeProtocol.mjs'
+import { isAllowedCardEditorUrl, isCardEditorAssetTransfer, isCardEditorBridgeProbe, isCardEditorPrintRequest, MPC_BRIDGE_MESSAGE } from './bridgeProtocol.mjs'
 
-export function installCardEditorBridge({ windowRef, runtime, appOrigin = windowRef.location.origin, onDiagnostic = (_stage) => {} }) {
-  if (appOrigin !== windowRef.location.origin || !CARD_EDITOR_ORIGINS.has(appOrigin)) return
+export function installCardEditorBridge({ windowRef, runtime, appOrigin = windowRef.location.origin, appUrl = windowRef.location.href ?? `${windowRef.location.origin}/`, onDiagnostic = (_stage) => {} }) {
+  if (appOrigin !== windowRef.location.origin || !isAllowedCardEditorUrl(appUrl)) return
   const bridgeInstallMarker = '__MCC_MPC_HELPER_BRIDGE_INSTALLED__'
 
   if (!windowRef[bridgeInstallMarker]) {
