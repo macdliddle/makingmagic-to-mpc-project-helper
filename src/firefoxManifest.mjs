@@ -23,7 +23,7 @@ export function createFirefoxManifest(manifest) {
         !cardEditorOrigins.has(normalizeOriginPattern(permission)) &&
         !permission.includes('127.0.0.1') &&
         !permission.includes('localhost') &&
-        !permission.includes('makingmagic.ca')),
+        (!permission.includes('makingmagic.ca') || permission === 'https://api.makingmagic.ca/*')),
       'http://127.0.0.1/*',
       'http://localhost/*',
     ],

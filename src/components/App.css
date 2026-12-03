@@ -239,7 +239,8 @@
 .mpc-settings-field > label { margin: 0; color: #cbbd9b; font-size: .76rem; font-weight: 750; letter-spacing: .035em; }
 .mpc-card-field__control { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .mpc-card-field__control .form-select { min-width: 0; }
-.mpc-card-field--quantity .form-select { width:100%; min-width:0; min-height:40px; padding:5px 20px 5px 8px; border-color:#5a544b; border-top:0; border-radius:0 0 8px 8px; background-color:#171717; color:#f7efe1; font-size:1.4rem; font-weight:650; }
+.mpc-card-field--quantity .form-select { width:100%; min-width:0; min-height:40px; padding:5px 20px; border-color:#5a544b; border-top:0; border-radius:0 0 8px 8px; background-color:#171717; color:#f7efe1; font-size:1.4rem; font-weight:650; text-align:center; text-align-last:center; }
+.mpc-card-field--quantity .form-select option { text-align:center; }
 .mpc-card-row__remove { display:grid; place-items:center; width:100%; min-width:0; min-height:40px; height:100%; padding:4px; border-radius:8px 8px 0 0; }
 .mpc-card-row__remove svg { width:1.4em; height:1.4em; }
 .mpc-image-item__preview { position: relative; width: 88px; height: 112px; flex-basis: 88px; overflow: visible; border: 0; border-radius: 0; }
@@ -340,5 +341,32 @@
 @media (min-width:761px) and (max-width:1150px) {
   .mpc-card-list__items { grid-template-columns:1fr; }
 }
-.mpc-preview-cards { display:grid; flex:1 1 auto; min-height:0; grid-template-columns:repeat(2,max-content); align-content:start; justify-content:center; gap:10px; overflow:auto; }
-@media (max-width:760px) { .mpc-preview-cards { grid-template-columns:minmax(0,max-content); } }
+.mpc-preview-cards { display:grid; flex:1 1 auto; min-height:0; grid-template-columns:repeat(3,max-content); align-content:start; justify-content:center; gap:10px; overflow:auto; }
+@media (max-width:1050px) { .mpc-preview-cards { grid-template-columns:repeat(2,max-content); } }
+@media (max-width:650px) { .mpc-preview-cards { grid-template-columns:minmax(0,max-content); } }
+.mpc-upload-progress { display:grid; gap:12px; }
+.mpc-upload-progress__count { color:#c8c0b3; text-align:right; font-variant-numeric:tabular-nums; }
+.mpc-upload-progress__filename { min-width:0; overflow:hidden; color:#f3d98b; text-overflow:ellipsis; white-space:nowrap; }
+.mpc-upload-progress__footer { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.mpc-home-banner { position:relative; width:100%; height:clamp(100px,18vh,170px); overflow:hidden; border:1px solid #665b48; border-radius:10px; background:#171614; }
+.mpc-home-banner--loading { display:grid; place-items:center; color:#c8c0b3; font-size:.8rem; }
+.mpc-home-banner__slides { position:absolute; inset:0; }
+.mpc-home-banner__slide { position:absolute; inset:0; overflow:hidden; opacity:0; transition-property:opacity; transition-timing-function:ease-out; }
+.mpc-home-banner__slide--active { z-index:1; opacity:1; }
+.mpc-home-banner__slide--inactive { pointer-events:none; }
+.mpc-home-banner__slide--hidden { display:none; }
+.mpc-home-banner__click-target { position:absolute; z-index:2; inset:0; width:100%; border:0; background:transparent; cursor:pointer; }
+.mpc-home-banner__click-target:focus-visible { outline:2px solid #f3d98b; outline-offset:-3px; }
+.mpc-home-banner__image { display:block; width:100%; height:100%; object-fit:cover; }
+.mpc-home-banner__image--contain { object-fit:contain; }
+.mpc-home-banner__overlay { position:absolute; z-index:1; right:10px; bottom:9px; left:10px; width:max-content; max-width:calc(100% - 20px); padding:7px 10px; border-radius:8px; background:#000a; color:#f7efe1; backdrop-filter:blur(3px); pointer-events:none; }
+.mpc-home-banner__title { margin:0; color:#f3d98b; font-size:.78rem; font-weight:750; }
+.mpc-home-banner__subtitle { margin:2px 0 0; color:#eee4d4; font-size:.68rem; }
+.mpc-home-banner__navigation { position:absolute; z-index:3; top:50%; display:grid; width:28px; height:28px; transform:translateY(-50%); place-items:center; border:1px solid #ffffff66; border-radius:50%; background:#0009; color:white; }
+.mpc-home-banner__navigation--previous { left:7px; }
+.mpc-home-banner__navigation--next { right:7px; }
+.mpc-home-banner__dots { position:absolute; z-index:3; right:0; bottom:7px; left:0; display:flex; justify-content:center; gap:6px; }
+.mpc-home-banner__dot { width:7px; height:7px; padding:0; border:0; border-radius:50%; background:#ffffff66; }
+.mpc-home-banner__dot[aria-current='true'] { background:#f3d98b; }
+@media (prefers-reduced-motion:reduce) { .mpc-home-banner * { scroll-behavior:auto!important; transition:none!important; animation:none!important; } }
+@media (max-width:650px) { .mpc-upload-progress__footer { align-items:flex-start; flex-direction:column; } }

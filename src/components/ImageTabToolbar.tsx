@@ -55,13 +55,16 @@ const ExternalProjectSubmissionController = ({ site, externalCards, showConfigur
         if (files.has(id)) {
           cardData[side] = files.get(id)
         } else {
+          setModal(previous => previous?.key === key
+            ? <ProgressModal key={key} title='Uploading...' value={files.size} maxValue={maxValue} currentFileName={cardSide.file.name} onClose={clearModal} />
+            : previous)
           const uploadedImage = await uploadImage(settings, side, cardSide.file)
           const analysedImage = await analysisImage(settings, side, 0, uploadedImage)
           const compressedImageData = { Name: cardSide.file.name, ...compressImageData(analysedImage, uploadedImage) }
           cardData[side] = compressedImageData
           files.set(id, compressedImageData)
           setModal(previous => previous?.key === key
-            ? <ProgressModal key={key} title='Uploading...' value={files.size} maxValue={maxValue} onClose={clearModal} />
+            ? <ProgressModal key={key} title='Uploading...' value={files.size} maxValue={maxValue} currentFileName={cardSide.file.name} onClose={clearModal} />
             : previous)
         }
       }

@@ -3,6 +3,7 @@ export {}
 import { CARD_EDITOR_ORIGINS, isAllowedCardEditorUrl, isCardEditorPrintRequest, isPngDataUrl, isProjectResult, MAX_SINGLE_IMAGE_BYTES, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS } from './bridgeProtocol.mjs'
 import { createFirefoxActionClickHandler } from './firefoxAction.mjs'
 import { createPendingMpcRequestStore, type PendingMpcRequestRecord } from './pendingMpcRequestStore.mjs'
+import { normalizeMpcHomepageBanners } from './mpcBannerData.mjs'
 
 const matches = chrome.runtime.getManifest().content_scripts?.flatMap(script => script.matches ?? []) ?? []
 type ActivePendingRequest = PendingMpcRequestRecord & { timeout: ReturnType<typeof setTimeout> }
@@ -201,6 +202,57 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
       .catch(error => {
         debug('loading_overlay_lookup_failed', { tabId, error: safeDiagnosticError(error) })
         sendResponse({ active: false })
+      })
+    return true
+  }
+
+  if (message.type === 'mpc-homepage-banners') {
+    const origin = getOrigin(sender.url)
+    if (sender.tab?.id === undefined || !MPC_SITE_ORIGINS.has(origin)) {
+      sendResponse({ banners: [], settings: null })
+      return
+    }
+    void (async () => {
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 5000)
+      try {
+        const response = await fetch('https://api.makingmagic.ca/api/settings', {
+          method: 'GET',
+          cache: 'no-store',
+          credentials: 'omit',
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        })
+        if (!response.ok) throw new Error(`settings_http_${response.status}`)
+        const body = await response.text()
+        if (body.length > 256 * 1024) throw new Error('settings_response_too_large')
+        sendResponse(normalizeMpcHomepageBanners(JSON.parse(body)))
+      } catch (error) {
+        debug('homepage_banner_fetch_failed', { error: safeDiagnosticError(error) })
+        sendResponse({ banners: [], settings: null })
+      } finally {
+        clearTimeout(timeout)
+      }
+    })()
+    return true
+  }
+
+  if (message.type === 'mpc-open-makingmagic-banner') {
+    const origin = getOrigin(sender.url)
+    const bannerKey = typeof message.bannerKey === 'string' ? message.bannerKey.trim().slice(0, 200) : ''
+    const bannerIndex = Number(message.bannerIndex)
+    if (sender.tab?.id === undefined || !MPC_SITE_ORIGINS.has(origin) || !bannerKey || !Number.isInteger(bannerIndex) || bannerIndex < 0 || bannerIndex > 5) {
+      sendResponse({ opened: false })
+      return
+    }
+    const target = new URL('https://www.makingmagic.ca/')
+    target.searchParams.set('mpcBanner', bannerKey)
+    target.searchParams.set('mpcBannerIndex', String(bannerIndex))
+    void chrome.tabs.create({ url: target.href, active: true })
+      .then(() => sendResponse({ opened: true }))
+      .catch(error => {
+        debug('makingmagic_banner_tab_open_failed', { error: safeDiagnosticError(error) })
+        sendResponse({ opened: false })
       })
     return true
   }
