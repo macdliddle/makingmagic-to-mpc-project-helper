@@ -1,4 +1,4 @@
-.mpc-project-helper-dialog {
+.makingmagic-to-mpc-project-helper-dialog {
   margin: 5vh 5vw !important;
 }
 
@@ -35,25 +35,25 @@
 .mpc-success-project-links .btn-primary:hover,.mpc-success-project-links .btn-primary:focus-visible { border-color: #f3d98b; background: #f3d98b; color: #17120a; }
 .mpc-success-dialog .modal-footer .btn-secondary,.mpc-generic-dialog .modal-footer .btn-secondary { border: 1px solid #665b48; background: #302d28; color: #f7efe1; }
 
-.mpc-project-helper-dialog .modal-dialog {
+.makingmagic-to-mpc-project-helper-dialog .modal-dialog {
   width: 90vw !important;
   max-width: 90vw !important;
   height: 90vh !important;
   max-height: 90vh !important;
 }
 
-.mpc-project-helper-dialog .modal-dialog .tab-content {
+.makingmagic-to-mpc-project-helper-dialog .modal-dialog .tab-content {
   height: 0;
   flex: 1;
 }
 
-.mpc-project-helper-dialog .modal-dialog .tab-pane {
+.makingmagic-to-mpc-project-helper-dialog .modal-dialog .tab-pane {
   height: 100%;
 }
 
 /* Match the standalone Card Editor palette while keeping all overrides scoped
    to the extension UI layered above MPC. */
-.mpc-project-helper-dialog .modal-content,
+.makingmagic-to-mpc-project-helper-dialog .modal-content,
 .mpc-project-settings-dialog .modal-content {
   border: 1px solid #665b48;
   border-radius: 14px;
@@ -63,35 +63,35 @@
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.mpc-project-helper-dialog .modal-header,
-.mpc-project-helper-dialog .modal-footer,
+.makingmagic-to-mpc-project-helper-dialog .modal-header,
+.makingmagic-to-mpc-project-helper-dialog .modal-footer,
 .mpc-project-settings-dialog .modal-header,
 .mpc-project-settings-dialog .modal-footer {
   border-color: #45413a;
 }
 
-.mpc-project-helper-dialog .modal-title,
+.makingmagic-to-mpc-project-helper-dialog .modal-title,
 .mpc-project-settings-dialog .modal-title { color: #f3d98b; }
-.mpc-project-helper-dialog .btn-close,
+.makingmagic-to-mpc-project-helper-dialog .btn-close,
 .mpc-project-settings-dialog .btn-close { filter: invert(1) grayscale(1); }
 
-.mpc-project-helper-dialog .nav-tabs { border-color: #514a3d; }
-.mpc-project-helper-dialog .nav-tabs .nav-link { color: #d3b47c; }
-.mpc-project-helper-dialog .nav-tabs .nav-link:hover { border-color: #665b48; }
-.mpc-project-helper-dialog .nav-tabs .nav-link.active {
+.makingmagic-to-mpc-project-helper-dialog .nav-tabs { border-color: #514a3d; }
+.makingmagic-to-mpc-project-helper-dialog .nav-tabs .nav-link { color: #d3b47c; }
+.makingmagic-to-mpc-project-helper-dialog .nav-tabs .nav-link:hover { border-color: #665b48; }
+.makingmagic-to-mpc-project-helper-dialog .nav-tabs .nav-link.active {
   border-color: #665b48 #665b48 #242321;
   background: #242321;
   color: #fff1c9;
 }
 
-.mpc-project-helper-dialog .list-group-item {
+.makingmagic-to-mpc-project-helper-dialog .list-group-item {
   border-color: #514a3d;
   background: #1b1a18;
   color: #f7efe1;
 }
 
-.mpc-project-helper-dialog .form-control,
-.mpc-project-helper-dialog .form-select,
+.makingmagic-to-mpc-project-helper-dialog .form-control,
+.makingmagic-to-mpc-project-helper-dialog .form-select,
 .mpc-project-settings-dialog .form-control,
 .mpc-project-settings-dialog .form-select {
   border-color: #665b48;
@@ -99,34 +99,34 @@
   color: #f7efe1;
 }
 
-.mpc-project-helper-dialog .form-control:focus,
-.mpc-project-helper-dialog .form-select:focus,
+.makingmagic-to-mpc-project-helper-dialog .form-control:focus,
+.makingmagic-to-mpc-project-helper-dialog .form-select:focus,
 .mpc-project-settings-dialog .form-control:focus,
 .mpc-project-settings-dialog .form-select:focus {
   border-color: #d3b47c;
   box-shadow: 0 0 0 .2rem #d3b47c33;
 }
 
-.mpc-project-helper-dialog .form-floating > label,
+.makingmagic-to-mpc-project-helper-dialog .form-floating > label,
 .mpc-project-settings-dialog .form-floating > label { color: #c8bb94; }
 
-.mpc-project-helper-dialog .btn-outline-primary {
+.makingmagic-to-mpc-project-helper-dialog .btn-outline-primary {
   border-color: #d3b47c;
   color: #f7efe1;
 }
-.mpc-project-helper-dialog .btn-outline-primary:hover,
-.mpc-project-helper-dialog .btn-outline-primary:focus-visible {
+.makingmagic-to-mpc-project-helper-dialog .btn-outline-primary:hover,
+.makingmagic-to-mpc-project-helper-dialog .btn-outline-primary:focus-visible {
   background: #d3b47c;
   color: #171717;
 }
-.mpc-project-helper-dialog .btn-success,
+.makingmagic-to-mpc-project-helper-dialog .btn-success,
 .mpc-project-settings-dialog .btn-success {
   border-color: #d3b47c;
   background: #d3b47c;
   color: #171717;
   font-weight: 700;
 }
-.mpc-project-helper-dialog .btn-secondary,
+.makingmagic-to-mpc-project-helper-dialog .btn-secondary,
 .mpc-project-settings-dialog .btn-secondary {
   border-color: #665b48;
   background: #302d28;
@@ -153,63 +153,63 @@
 .mpc-project-settings-dialog .form-floating > label { color: #b7afa3; }
 
 @media (max-width: 760px) {
-  .mpc-project-helper-dialog { margin: 2vh 2vw !important; }
-  .mpc-project-helper-dialog .modal-dialog { width: 96vw !important; max-width: 96vw !important; height: 96vh !important; max-height: 96vh !important; }
+  .makingmagic-to-mpc-project-helper-dialog { margin: 2vh 2vw !important; }
+  .makingmagic-to-mpc-project-helper-dialog .modal-dialog { width: 96vw !important; max-width: 96vw !important; height: 96vh !important; max-height: 96vh !important; }
   .mpc-image-item__preview { flex-basis: 48px; width: 48px; height: 68px; }
 }
 
 /* Card Editor-style workspace: clear hierarchy, no floating white label chips. */
-.mpc-project-helper-dialog .modal-content {
+.makingmagic-to-mpc-project-helper-dialog .modal-content {
   overflow: hidden;
   border-color: #45413a;
   background: #1b1b1a;
 }
-.mpc-project-helper-dialog .modal-header {
+.makingmagic-to-mpc-project-helper-dialog .modal-header {
   min-height: 68px;
   padding: 15px 22px;
   background: #242321;
 }
-.mpc-project-helper-dialog .modal-title { font-size: 1.35rem; font-weight: 750; letter-spacing: .01em; }
-.mpc-project-helper-dialog .modal-body { padding: 18px 22px 20px; }
-.mpc-project-helper-dialog .nav-tabs { gap: 8px; padding-bottom: 8px; }
-.mpc-project-helper-dialog .nav-tabs .nav-link {
+.makingmagic-to-mpc-project-helper-dialog .modal-title { font-size: 1.35rem; font-weight: 750; letter-spacing: .01em; }
+.makingmagic-to-mpc-project-helper-dialog .modal-body { padding: 18px 22px 20px; }
+.makingmagic-to-mpc-project-helper-dialog .nav-tabs { gap: 8px; padding-bottom: 8px; }
+.makingmagic-to-mpc-project-helper-dialog .nav-tabs .nav-link {
   padding: 9px 16px;
   border: 1px solid transparent;
   border-radius: 8px;
   color: #cbbd9b;
   font-weight: 700;
 }
-.mpc-project-helper-dialog .nav-tabs .nav-link.active {
+.makingmagic-to-mpc-project-helper-dialog .nav-tabs .nav-link.active {
   border-color: #8c6b24;
   background: #302514;
   color: #f3d98b;
 }
-.mpc-project-helper-dialog .btn {
+.makingmagic-to-mpc-project-helper-dialog .btn {
   min-height: 40px;
   border-radius: 8px;
   font-weight: 650;
 }
-.mpc-project-helper-dialog .btn-outline-primary {
+.makingmagic-to-mpc-project-helper-dialog .btn-outline-primary {
   border-color: #8c6b24;
   background: #211a10;
   color: #fff3ce;
 }
-.mpc-project-helper-dialog .btn-outline-primary:hover,
-.mpc-project-helper-dialog .btn-outline-primary:focus-visible {
+.makingmagic-to-mpc-project-helper-dialog .btn-outline-primary:hover,
+.makingmagic-to-mpc-project-helper-dialog .btn-outline-primary:focus-visible {
   border-color: #d3b47c;
   background: #3a2e1b;
   color: #fff;
 }
-.mpc-project-helper-dialog .dropdown-menu {
+.makingmagic-to-mpc-project-helper-dialog .dropdown-menu {
   border: 1px solid #665b48;
   background: #211f1c;
   box-shadow: 0 10px 30px #0009;
 }
-.mpc-project-helper-dialog .dropdown-item,
-.mpc-project-helper-dialog .dropdown-header { color: #f7efe1; }
-.mpc-project-helper-dialog .dropdown-header { color: #f3d98b; font-weight: 750; }
-.mpc-project-helper-dialog .dropdown-item:hover,
-.mpc-project-helper-dialog .dropdown-item.active { background: #3b3020; color: #fff3ce; }
+.makingmagic-to-mpc-project-helper-dialog .dropdown-item,
+.makingmagic-to-mpc-project-helper-dialog .dropdown-header { color: #f7efe1; }
+.makingmagic-to-mpc-project-helper-dialog .dropdown-header { color: #f3d98b; font-weight: 750; }
+.makingmagic-to-mpc-project-helper-dialog .dropdown-item:hover,
+.makingmagic-to-mpc-project-helper-dialog .dropdown-item.active { background: #3b3020; color: #fff3ce; }
 .mpc-card-list { border: 1px solid #45413a; border-radius: 12px; background: #171614; }
 .mpc-card-list__items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 10px; padding: 12px; border: 0; background: transparent; }
 .mpc-card-row {
@@ -251,17 +251,17 @@
 .mpc-image-item__empty-back,.mpc-image-item__empty-front { position:absolute; display:grid; width:61px; height:88px; place-items:center; border:1px dashed #8c6b24; border-radius:5px; color:#cbbd9b; font-size:.65rem; }
 .mpc-image-item__empty-back { top:0;left:0;z-index:1; }
 .mpc-image-item__empty-front { right:0;bottom:0;z-index:2; }
-.mpc-helper-header { position:relative; z-index:20; display:flex; align-items:center; gap:18px; overflow:visible!important; }
-.mpc-helper-header .modal-title { flex:0 0 auto; }
-.mpc-helper-header-actions { position:absolute; left:50%; transform:translateX(-50%); min-width:0; margin:0; }
-.mpc-helper-card-count { display:flex; align-items:center; justify-content:center; width:110px; min-width:110px; border-color:#5a544b; background:#171717!important; color:#f3d98b!important; text-align:center; }
-.mpc-helper-submit { border-color:#d3b47c!important; background:#d3b47c!important; color:#17120a!important; font-weight:750!important; animation:mpc-submit-glow 2.2s ease-in-out infinite; }
-.mpc-helper-submit:hover:not(:disabled) { box-shadow:0 0 0 4px #d3b47c33,0 0 18px #d3b47c66; }
-@keyframes mpc-submit-glow { 0%,100% { box-shadow:0 0 0 0 #d3b47c00; } 50% { box-shadow:0 0 0 4px #d3b47c2b,0 0 14px #d3b47c55; } }
-@media (prefers-reduced-motion:reduce) { .mpc-helper-submit { animation:none; } }
-.mpc-helper-body { display:flex; min-height:0; flex-direction:column; overflow:hidden!important; }
-.mpc-helper-body .mpc-card-list { width:100%; min-height:0; }
-.mpc-project-helper-dialog .card-count { color: #f3d98b; font-weight: 750; }
+.makingmagic-to-mpc-project-helper-header { position:relative; z-index:20; display:flex; align-items:center; gap:18px; overflow:visible!important; }
+.makingmagic-to-mpc-project-helper-header .modal-title { flex:0 0 auto; }
+.makingmagic-to-mpc-project-helper-header-actions { position:absolute; left:50%; transform:translateX(-50%); min-width:0; margin:0; }
+.makingmagic-to-mpc-project-helper-card-count { display:flex; align-items:center; justify-content:center; width:110px; min-width:110px; border-color:#5a544b; background:#171717!important; color:#f3d98b!important; text-align:center; }
+.makingmagic-to-mpc-project-helper-submit { border-color:#d3b47c!important; background:#d3b47c!important; color:#17120a!important; font-weight:750!important; animation:makingmagic-project-submit-glow 2.2s ease-in-out infinite; }
+.makingmagic-to-mpc-project-helper-submit:hover:not(:disabled) { box-shadow:0 0 0 4px #d3b47c33,0 0 18px #d3b47c66; }
+@keyframes makingmagic-project-submit-glow { 0%,100% { box-shadow:0 0 0 0 #d3b47c00; } 50% { box-shadow:0 0 0 4px #d3b47c2b,0 0 14px #d3b47c55; } }
+@media (prefers-reduced-motion:reduce) { .makingmagic-to-mpc-project-helper-submit { animation:none; } }
+.makingmagic-to-mpc-project-helper-body { display:flex; min-height:0; flex-direction:column; overflow:hidden!important; }
+.makingmagic-to-mpc-project-helper-body .mpc-card-list { width:100%; min-height:0; }
+.makingmagic-to-mpc-project-helper-dialog .card-count { color: #f3d98b; font-weight: 750; }
 .mpc-project-preview-header { display:flex; align-items:center; gap:12px; }
 .mpc-project-preview-header .modal-title { flex:1 1 auto; min-width:0; margin:0!important; text-align:left; }
 .mpc-preview-product { display:grid; gap:6px; }
@@ -320,14 +320,14 @@
 .mpc-project-settings-dialog .btn-success:disabled { border-color: #6d624f; background: #514a3e; color: #aaa194; }
 
 @media (max-width: 760px) {
-  .mpc-project-helper-dialog .modal-body { padding: 12px; }
+  .makingmagic-to-mpc-project-helper-dialog .modal-body { padding: 12px; }
   .mpc-card-list__items { grid-template-columns:1fr; }
   .mpc-card-row { grid-template-columns: 12px 54px minmax(0, 1fr) 72px; gap: 7px; padding: 8px; }
   .mpc-image-item__preview { width: 74px; height: 100px; flex-basis: 74px; }
   .mpc-image-item__preview img,.mpc-image-item__empty-back,.mpc-image-item__empty-front { width:54px;height:78px; }
-  .mpc-helper-header { flex-wrap:wrap; }
-  .mpc-helper-header-actions { position:static; order:3; width:100%; justify-content:center; transform:none; margin:0; }
-  .mpc-helper-card-count { width:80px; min-width:80px; }
+  .makingmagic-to-mpc-project-helper-header { flex-wrap:wrap; }
+  .makingmagic-to-mpc-project-helper-header-actions { position:static; order:3; width:100%; justify-content:center; transform:none; margin:0; }
+  .makingmagic-to-mpc-project-helper-card-count { width:80px; min-width:80px; }
   .mpc-settings-grid { grid-template-columns: 1fr; }
   .mpc-settings-field--wide,
   .mpc-resume-warning { grid-column: auto; }

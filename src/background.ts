@@ -11,12 +11,11 @@ const pendingBridgeRequests = new Map<string, ActivePendingRequest>()
 const pendingRequestStore = createPendingMpcRequestStore()
 const BRIDGE_REQUEST_TTL_MS = 20 * 60 * 1000
 const MPC_ENTRY_URL = 'https://www.makeplayingcards.com/'
-// Temporary diagnostics for isolating the Firefox Card Editor handshake.
-// Set false after runtime verification; logs contain only tab IDs, origins,
-// boolean outcomes, and sanitized error text (never message payloads).
-const DEBUG = true
+// Diagnostics remain available in development, but are stripped from the
+// production store bundles to avoid exposing browsing metadata in user consoles.
+const DEBUG = import.meta.env.DEV
 const debug = (stage: string, details: Record<string, unknown> = {}) => {
-  if (DEBUG) console.log('[mpc-helper]', stage, details)
+  if (DEBUG) console.log('[makingmagic-to-mpc-project-helper]', stage, details)
 }
 const safeDiagnosticError = (error: unknown) => String(error instanceof Error ? error.message : error)
   .replace(/https?:\/\/[^\s)'"<>]+/gu, value => {
@@ -328,11 +327,11 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
           : 'Local image transfer failed before MPC upload. Start a new request from Card Editor.')
         sendResponse({ accepted: false, error: error instanceof DOMException && error.name === 'QuotaExceededError'
           ? 'Firefox ran out of local extension storage. Free browser storage space and retry; no MPC upload was started.'
-          : 'The MPC helper could not save this image locally. No MPC upload was started.' })
+          : 'MakingMagic to MPC Project Helper 2.200 could not save this image locally. No MPC upload was started.' })
       }
     })().catch(error => {
       debug('artwork_asset_transfer_failed', { requestId: message.requestId, error: safeDiagnosticError(error) })
-      sendResponse({ accepted: false, error: 'The MPC helper could not save this image locally. No MPC upload was started.' })
+      sendResponse({ accepted: false, error: 'MakingMagic to MPC Project Helper 2.200 could not save this image locally. No MPC upload was started.' })
     })
     return true
   }
@@ -417,7 +416,7 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
       }
     }).catch(error => {
       debug('mpc_tab_resolution_failed', { error: safeDiagnosticError(error) })
-      sendResponse({ accepted: false, error: 'Firefox could not open a supported MPC page. Check the MPC Project Helper site permissions and try again.' })
+      sendResponse({ accepted: false, error: 'Firefox could not open a supported MPC page. Check the MakingMagic to MPC Project Helper 2.200 site permissions and try again.' })
     })
     return true
   }

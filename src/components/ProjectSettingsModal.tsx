@@ -242,7 +242,7 @@ const ProjectSettingsModal = ({ site, projects, onUpload, onClose }: ProjectSett
   }
 
   return (
-    <Modal show fullscreen centered className='mpc-project-helper-dialog'>
+    <Modal show fullscreen centered className='makingmagic-to-mpc-project-helper-dialog'>
       <Modal.Header>Upload Project</Modal.Header>
       <Modal.Body>
         <Tab.Container defaultActiveKey={projectData[0].unit.code}>

@@ -24,7 +24,7 @@ const CardPreviewModal = ({ site, unit: initialUnit, cards, onClose }: CardPrevi
   }
 
   return (
-    <Modal show fullscreen centered onHide={onClose} className='mpc-project-helper-dialog'>
+    <Modal show fullscreen centered onHide={onClose} className='makingmagic-to-mpc-project-helper-dialog'>
       <Modal.Header className='mpc-project-preview-header'>
         <Button type='button' variant='outline-primary' aria-label='Back to project' onClick={onClose}><ArrowLeft /></Button>
         <Modal.Title>MakingMagic.ca Project Preview</Modal.Title>

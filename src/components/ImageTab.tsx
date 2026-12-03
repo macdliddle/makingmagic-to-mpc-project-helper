@@ -110,7 +110,7 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
 
   return (
     <ModalContext.Provider value={[modal, setModal, clearModal]}>
-      <Modal.Header className='mpc-helper-header' closeButton>
+      <Modal.Header className='makingmagic-to-mpc-project-helper-header' closeButton>
         <Modal.Title>MakingMagic.ca Project</Modal.Title>
         <ImageTabToolbar
           site={site}
@@ -125,7 +125,7 @@ const ImageTab = ({ site, externalRequest, onExternalResult }: ImageTabProps) =>
           }}
         />
       </Modal.Header>
-      <Modal.Body className='mpc-helper-body'>
+      <Modal.Body className='makingmagic-to-mpc-project-helper-body'>
         {loadingExternalProject ? <div className='mpc-project-restore' role='status' aria-live='polite'><span className='mpc-project-restore__spinner' aria-hidden='true' /><strong>Restoring your MakingMagic project</strong><span>Reloading locally stored card artwork after MPC sign-in…</span></div>
           : externalLoadError ? <div className='mpc-project-restore mpc-project-restore--error' role='alert'>{externalLoadError}</div>
             : <ImageList unit={unit} files={files} cards={cards} setCards={setCards} />}

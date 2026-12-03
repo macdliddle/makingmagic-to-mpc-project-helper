@@ -32,7 +32,7 @@ export default defineConfig({
           browser_specific_settings: {
             gecko: {
               id: 'mpc-project-helper@macdliddle.github.io',
-              data_collection_permissions: { required: ['none'] },
+              data_collection_permissions: { required: ['websiteContent'] },
             },
           },
         }

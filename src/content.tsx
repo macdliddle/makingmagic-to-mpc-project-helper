@@ -18,7 +18,7 @@ link.href = chrome.runtime.getURL('bootstrap.min.css')
 head.appendChild(link)
 
 const app = document.createElement('div')
-app.id = 'mpc-project-helper'
+app.id = 'makingmagic-to-mpc-project-helper'
 document.body.appendChild(app)
 
 const root = ReactDOM.createRoot(app)
