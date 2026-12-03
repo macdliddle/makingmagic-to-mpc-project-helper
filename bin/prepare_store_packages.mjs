@@ -5,7 +5,7 @@ import { createStoreManifest } from '../src/storeManifest.mjs'
 
 const root = process.cwd()
 const version = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).version
-const output = path.join(root, 'web-ext-artifacts', 'store-ready', `v${version}-20261203-r6`)
+const output = path.join(root, 'web-ext-artifacts', 'store-ready', `v${version}-20261203-r7`)
 try {
   await stat(output)
   throw new Error(`Refusing to overwrite existing store artifacts at ${output}`)
@@ -37,7 +37,11 @@ for (const entry of ['README.md', 'LICENSE', 'package.json', 'package-lock.json'
     const sourcePath = path.join(root, entry)
     const info = await stat(sourcePath)
     if (info.isDirectory()) {
-      await cp(sourcePath, path.join(source, entry), { recursive: true, filter: candidate => !candidate.includes(`${path.sep}node_modules${path.sep}`) })
+      await cp(sourcePath, path.join(source, entry), { recursive: true, filter: candidate => {
+        if (candidate.includes(`${path.sep}node_modules${path.sep}`)) return false
+        if (candidate.endsWith(`${path.sep}src${path.sep}types${path.sep}projects${path.sep}validate.js`)) return false
+        return true
+      } })
     } else {
       await cp(sourcePath, path.join(source, entry))
     }

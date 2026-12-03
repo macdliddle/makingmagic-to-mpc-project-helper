@@ -5,6 +5,9 @@
 **Firefox add-on ID:** `makingmagic-to-mpc-project-helper@makingmagic.ca` (new AMO listing identity)
 **Prepared:** 2026-12-03
 
+The source archive excludes the generated `src/types/projects/validate.js`; the
+build instructions regenerate it from the readable TypeScript schema source.
+
 This file holds draft listing copy, reviewer notes, privacy disclosures, and
 the remaining owner-only inputs for Firefox and Chromium-family stores. All
 claims must be checked against the exact release package before submission.
