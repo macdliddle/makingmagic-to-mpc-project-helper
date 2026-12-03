@@ -20,7 +20,7 @@ test('Firefox store manifest keeps only production editor bridge access', async 
   const { createFirefoxManifest } = await import('../src/firefoxManifest.mjs')
   const source = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'))
   const firefox = { ...createFirefoxManifest({ ...source, permissions: ['scripting'], background: { scripts: ['src/background.ts'] } }),
-    browser_specific_settings: { gecko: { id: 'mpc-project-helper@macdliddle.github.io', data_collection_permissions: { required: ['websiteContent'] } } } }
+    browser_specific_settings: { gecko: { id: 'makingmagic-to-mpc-project-helper@makingmagic.ca', data_collection_permissions: { required: ['websiteContent'] } } } }
   const result = createStoreManifest(firefox)
   assert.equal(result.host_permissions.some(value => value.includes('localhost') || value.includes('127.0.0.1')), false)
   assert.deepEqual(result.optional_host_permissions, ['https://makingmagic.ca/*', 'https://www.makingmagic.ca/*'])

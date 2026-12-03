@@ -2,6 +2,7 @@
 
 **Draft status:** prepared for publisher review; not submitted
 **Extension source version:** 2.200
+**Firefox add-on ID:** `makingmagic-to-mpc-project-helper@makingmagic.ca` (new AMO listing identity)
 **Prepared:** 2026-12-03
 
 This file holds draft listing copy, reviewer notes, privacy disclosures, and
