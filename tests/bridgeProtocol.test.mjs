@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { CARD_EDITOR_ORIGINS, MPC_BRIDGE_MESSAGE, MPC_SITE_ORIGINS, decodePngDataUrl, isAllowedCardEditorUrl, isCardEditorBridgeProbe, isCardEditorPrintRequest, isProjectResult } from '../src/bridgeProtocol.mjs'
 import { createFirefoxManifest } from '../src/firefoxManifest.mjs'
 import { installCardEditorBridge } from '../src/bridgeContentRuntime.mjs'
+import { normalizeMpcHomepageBanners } from '../src/mpcBannerData.mjs'
 
 const png = 'data:image/png;base64,AA=='
 const request = { channel: MPC_BRIDGE_MESSAGE, type: 'print-request', requestId: '8aa6e6d0-780d-4f4d-8f9d-4a4ca1c62015', name: 'Test Card', count: 1, frontDataUrl: png }
@@ -164,6 +165,8 @@ test('MPC page shows an early loading overlay and the project settings keep conf
   const overlay = await readFile(new URL('../src/mpcLoadingOverlay.ts', import.meta.url), 'utf8')
   const settings = await readFile(new URL('../src/components/ImageSettingsModal.tsx', import.meta.url), 'utf8')
   const styles = await readFile(new URL('../src/components/App.css', import.meta.url), 'utf8')
+  const progress = await readFile(new URL('../src/components/ProgressModal.tsx', import.meta.url), 'utf8')
+  const toolbar = await readFile(new URL('../src/components/ImageTabToolbar.tsx', import.meta.url), 'utf8')
   const earlyScript = manifest.content_scripts.find(script => script.js.includes('src/mpcLoadingOverlay.ts'))
 
   assert.equal(earlyScript.run_at, 'document_start')
@@ -177,7 +180,79 @@ test('MPC page shows an early loading overlay and the project settings keep conf
   assert.doesNotMatch(settings, /<Modal\.Footer/u)
   assert.match(settings, /mpc-settings-control--valid/u)
   assert.match(styles, /\.mpc-settings-field--recommended \.form-select/u)
-  assert.match(styles, /grid-template-columns:repeat\(2,max-content\)/u)
+  assert.match(styles, /grid-template-columns:repeat\(3,max-content\)/u)
+  assert.match(styles, /text-align-last:center/u)
+  assert.match(progress, /<MpcHomepageBanner \/>/u)
+  assert.match(progress, /currentFileName/u)
+  assert.match(toolbar, /currentFileName=\{cardSide\.file\.name\}/u)
+})
+
+test('homepage banner adapter exposes only bounded, safe public banner fields', () => {
+  const result = normalizeMpcHomepageBanners({
+    pushedBanner: [
+      { name: 'Featured slot', title: 'Featured', subtitle: 'Details', description: 'Banner detail', imageUrls: ['/banners/current.webp', 'https://res.cloudinary.com/demo/upload/v123/detail.jpg'], durationSeconds: 7, linkType: 'url', linkUrl: 'https://example.com/offer' },
+      { visible: false, imageUrl: 'https://res.cloudinary.com/demo/hidden.jpg' },
+      { imageUrl: 'javascript:alert(1)' },
+      { imageUrl: 'https://evil.example/tracker.jpg' },
+      { imageUrl: 'https://res.cloudinary.com/demo/upload/v123/banner.jpg' },
+      ...Array.from({ length: 8 }, (_, index) => ({ imageUrl: `https://res.cloudinary.com/demo/${index}.jpg` })),
+    ],
+    banner: { bannerImageMode: 'contain', bannerTextOverlay: false, bannerAutoScrollSpeed: 1250, bannerHeight: 460 },
+    homepage: { bannerFadeAnimation: false },
+    bannerCycleDuration: 11,
+  })
+
+  assert.equal(result.banners.length, 6)
+  assert.equal(result.banners[0].imageUrl, 'https://www.makingmagic.ca/banners/current.webp')
+  assert.equal(result.banners[0].id, 'Featured slot')
+  assert.equal(result.banners[0].siteIndex, 0)
+  assert.deepEqual(result.banners[0].imageUrls, [
+    'https://www.makingmagic.ca/banners/current.webp',
+    'https://res.cloudinary.com/demo/upload/f_auto,q_auto:best,h_1000/v123/detail.jpg',
+  ])
+  assert.equal(result.banners[0].linkType, 'url')
+  assert.equal(Object.hasOwn(result.banners[0], 'linkUrl'), false)
+  assert.equal(result.banners[0].description, 'Banner detail')
+  assert.equal(result.banners[0].durationSeconds, 7)
+  assert.match(result.banners[1].imageUrl, /upload\/f_auto,q_auto:best,h_1000\/v123\/banner\.jpg/u)
+  assert.equal(result.settings.imageMode, 'contain')
+  assert.equal(result.settings.showTextOverlay, false)
+  assert.equal(result.settings.fade, false)
+  assert.equal(result.settings.fadeDurationMs, 1250)
+  assert.equal(result.settings.height, 460)
+  assert.equal(result.settings.cycleDurationSeconds, 11)
+  assert.ok(result.banners.every(banner => banner.imageUrl.startsWith('https://')))
+})
+
+test('homepage banners preserve coupon and item click actions but reject unsafe link targets', () => {
+  const result = normalizeMpcHomepageBanners({
+    pushedBanner: [
+      { name: 'Coupon', imageUrl: '/coupon.png', linkType: 'coupon', couponCode: 'MAGIC10' },
+      { name: 'Item', imageUrl: '/item.png', linkType: 'item', itemSlug: 'item-slug-1' },
+      { name: 'Bad link', imageUrl: '/bad.png', linkType: 'url', linkUrl: 'javascript:alert(1)' },
+    ],
+  })
+  assert.equal(result.banners[0].linkType, 'coupon')
+  assert.equal(Object.hasOwn(result.banners[0], 'couponCode'), false)
+  assert.equal(result.banners[1].linkType, 'item')
+  assert.equal(Object.hasOwn(result.banners[1], 'itemSlug'), false)
+  assert.equal(result.banners[2].linkType, 'none')
+})
+
+test('banner display refreshes live settings and opens the selected MakingMagic banner in a new tab', async () => {
+  const banner = await readFile(new URL('../src/components/MpcHomepageBanner.tsx', import.meta.url), 'utf8')
+  const background = await readFile(new URL('../src/background.ts', import.meta.url), 'utf8')
+  assert.match(banner, /const REFRESH_MS = 15_000/u)
+  assert.match(banner, /window\.setInterval\(\(\) => \{ void load\(\) \}, REFRESH_MS\)/u)
+  assert.match(banner, /type: 'mpc-open-makingmagic-banner'/u)
+  assert.match(banner, /bannerKey: banner\.id/u)
+  assert.match(banner, /bannerIndex: banner\.siteIndex/u)
+  assert.match(banner, /durationSeconds/u)
+  assert.match(background, /message\.type === 'mpc-open-makingmagic-banner'/u)
+  assert.match(background, /MPC_SITE_ORIGINS\.has\(origin\)/u)
+  assert.match(background, /target\.searchParams\.set\('mpcBanner', bannerKey\)/u)
+  assert.match(background, /target\.searchParams\.set\('mpcBannerIndex'/u)
+  assert.match(background, /chrome\.tabs\.create\(\{ url: target\.href, active: true \}\)/u)
 })
 
 test('Firefox auto-loads the bridge on local editor hosts while preserving exact runtime authorization', async () => {
@@ -202,7 +277,8 @@ test('Firefox auto-loads the bridge on local editor hosts while preserving exact
   assert.ok(manifest.host_permissions.includes('https://www.makeplayingcards.com/*'))
   assert.ok(manifest.host_permissions.includes('http://127.0.0.1/*'))
   assert.ok(manifest.host_permissions.includes('http://localhost/*'))
-  assert.ok(manifest.host_permissions.every(permission => !permission.includes('makingmagic.ca')))
+  assert.ok(manifest.host_permissions.includes('https://api.makingmagic.ca/*'))
+  assert.ok(manifest.host_permissions.every(permission => !permission.includes('makingmagic.ca') || permission === 'https://api.makingmagic.ca/*'))
   assert.ok(sourceManifest.host_permissions.includes('https://www.makeplayingcards.com/*'))
   assert.ok(sourceManifest.host_permissions.includes('http://127.0.0.1:4174/'))
 
@@ -216,6 +292,7 @@ test('Firefox auto-loads the bridge on local editor hosts while preserving exact
   assert.ok(transformed.content_scripts.some(script => script.js.includes('src/bridgeContent.js')))
   assert.ok(transformed.permissions.includes('activeTab'))
   assert.equal(Object.hasOwn(transformed, 'optional_host_permissions'), false)
+  assert.ok(transformed.host_permissions.includes('https://api.makingmagic.ca/*'))
 })
 
 test('MPC print requests require a UUID, one card and bounded PNG data URLs', () => {
