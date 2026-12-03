@@ -6,6 +6,7 @@ import { ArrowLeft } from 'react-bootstrap-icons'
 import { Card } from '../types/card'
 import { Site, Unit } from '../types/mpc'
 import CardPreview from './CardPreview'
+import ottoLogo from '../assets/MakingMagic-Otto.svg'
 
 
 interface CardPreviewModalProps {
@@ -27,7 +28,7 @@ const CardPreviewModal = ({ site, unit: initialUnit, cards, onClose }: CardPrevi
     <Modal show fullscreen centered onHide={onClose} className='makingmagic-to-mpc-project-helper-dialog'>
       <Modal.Header className='mpc-project-preview-header'>
         <Button type='button' variant='outline-primary' aria-label='Back to project' onClick={onClose}><ArrowLeft /></Button>
-        <Modal.Title>MakingMagic.ca Project Preview</Modal.Title>
+        <Modal.Title className="makingmagic-project-title"><img src={ottoLogo} alt="" />MakingMagic.ca Project Preview</Modal.Title>
         <Form.Group controlId='mpc-preview-product' className='mpc-preview-product mpc-preview-product--header'>
           <Form.Label>Product</Form.Label>
           <Form.Select aria-label='Product' value={unit?.code} onChange={onUnitChange}>
