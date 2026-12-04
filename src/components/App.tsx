@@ -47,7 +47,7 @@ const App = () => {
         onExternalResult={onExternalResult}
       /> : <>
         <Modal.Header closeButton><Modal.Title className="makingmagic-project-title"><img src={projectMark} alt="" />MakingMagic.ca Project</Modal.Title></Modal.Header>
-        <Modal.Body>MakingMagic to MPC Project Helper 2.200 is not compatible with {location.host}</Modal.Body>
+        <Modal.Body>MakingMagic to MPC Project Helper 2.201 is not compatible with {location.host}</Modal.Body>
       </>}
     </Modal>
   )

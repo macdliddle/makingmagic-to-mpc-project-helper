@@ -1,6 +1,8 @@
-# MakingMagic to MPC Project Helper 2.200
+# MakingMagic to MPC Project Helper 2.201
 
-The MakingMagic to MPC Project Helper 2.200 moves card artwork from a supported MakingMagic card editor to a project in [MakePlayingCards (MPC)](https://www.makeplayingcards.com/). The extension runs in your browser and uses your existing MPC browser session. MakingMagic does not receive the artwork as part of this extension transfer.
+<p><img src="src/assets/MakingMagic-Otto.svg" width="88" alt="MakingMagic Otto mascot holding a card" /></p>
+
+The MakingMagic to MPC Project Helper 2.201 moves card artwork from a supported MakingMagic card editor to a project in [MakePlayingCards (MPC)](https://www.makeplayingcards.com/). The extension runs in your browser and uses your existing MPC browser session. MakingMagic does not receive the artwork as part of this extension transfer.
 
 This is an optional convenience for people using MakingMagic's card editors. You can also use MPC's own site and upload artwork yourself.
 
@@ -51,7 +53,7 @@ Until a public listing is available, this repository's locally built or temporar
 
 1. Confirm the extension is enabled in the browser.
 2. Open the extension's permissions/details and allow it to access the MakingMagic editor address you are using.
-3. If Firefox does not show site access as granted, open the editor tab and click the MakingMagic to MPC Project Helper 2.200 toolbar button once. This grants tab access for that visit when requested by Firefox.
+3. If Firefox does not show site access as granted, open the editor tab and click the MakingMagic to MPC Project Helper 2.201 toolbar button once. This grants tab access for that visit when requested by Firefox.
 4. Return to the editor, refresh it, and retry. If the extension was installed temporarily, reload it after restarting Firefox.
 5. Open or sign in to MPC when the helper asks. MPC may sign you out after inactivity.
 
