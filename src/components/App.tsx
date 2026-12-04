@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Modal from 'react-bootstrap/esm/Modal'
 import { Site } from '../types/mpc'
 import './App.css'
+import projectMark from '../assets/PenLogo2.png'
 import ImageTab from './ImageTab'
 import { MPC_BRIDGE_MESSAGE, type ExternalMpcPrintRequest, type ExternalMpcProjectOutcome } from '../bridgeProtocol.mjs'
 
@@ -45,7 +46,7 @@ const App = () => {
         externalRequest={externalRequest}
         onExternalResult={onExternalResult}
       /> : <>
-        <Modal.Header closeButton><Modal.Title>MakingMagic.ca Project</Modal.Title></Modal.Header>
+        <Modal.Header closeButton><Modal.Title className="makingmagic-project-title"><img src={projectMark} alt="" />MakingMagic.ca Project</Modal.Title></Modal.Header>
         <Modal.Body>MakingMagic to MPC Project Helper 2.200 is not compatible with {location.host}</Modal.Body>
       </>}
     </Modal>

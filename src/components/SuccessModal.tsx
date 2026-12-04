@@ -3,6 +3,7 @@ import Modal from 'react-bootstrap/esm/Modal'
 import { ParsedProject } from '../types/project'
 import ProjectLinkGroup from './ProjectLinkGroup'
 import SaveProjectButton from './SaveProjectButton'
+import projectMark from '../assets/PenLogo2.png'
 
 interface SuccessModalProps {
   projects: ParsedProject[]
@@ -16,7 +17,7 @@ const SuccessModal = ({ projects, message, urls, onClose, onLoadProject }: Succe
   <Modal show centered scrollable className={urls ? 'mpc-success-dialog' : 'mpc-generic-dialog'}>
     {urls ? <>
       <Modal.Header>
-        <Modal.Title>Making Magic Project Complete</Modal.Title>
+        <Modal.Title className="makingmagic-project-title"><img src={projectMark} alt="" />Making Magic Project Complete</Modal.Title>
         <button type='button' className='mpc-success-close' aria-label='Close' onClick={onClose}>×</button>
       </Modal.Header>
       <Modal.Body>
