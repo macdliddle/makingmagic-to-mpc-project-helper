@@ -1,7 +1,7 @@
 {
   "name": "makingmagic-to-mpc-project-helper",
   "private": true,
-  "version": "2.202.0",
+  "version": "2.203.0",
   "type": "module",
   "license": "ISC",
   "scripts": {

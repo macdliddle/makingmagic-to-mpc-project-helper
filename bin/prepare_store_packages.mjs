@@ -5,7 +5,7 @@ import { createStoreManifest } from '../src/storeManifest.mjs'
 
 const root = process.cwd()
 const version = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).version
-const output = path.join(root, 'web-ext-artifacts', 'store-ready', `v${version}-20261203-r8`)
+const output = path.join(root, 'web-ext-artifacts', 'store-ready', `v${version}`)
 try {
   await stat(output)
   throw new Error(`Refusing to overwrite existing store artifacts at ${output}`)
