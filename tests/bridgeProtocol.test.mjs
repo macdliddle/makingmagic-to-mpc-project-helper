@@ -242,6 +242,25 @@ test('homepage banner adapter exposes only bounded, safe public banner fields', 
   assert.ok(result.banners.every(banner => banner.imageUrl.startsWith('https://')))
 })
 
+test('homepage banner adapter respects disabled system and every slot visibility value', () => {
+  const disabledSlot = normalizeMpcHomepageBanners({
+    pushedBanner: [{ id: 'first', visible: false, imageUrl: '/first.png' }],
+  })
+  assert.deepEqual(disabledSlot.banners, [])
+
+  const disabledSystem = normalizeMpcHomepageBanners({
+    extensionBannerEnabled: false,
+    pushedBanner: [{ id: 'first', visible: true, imageUrl: '/first.png' }],
+  })
+  assert.deepEqual(disabledSystem.banners, [])
+
+  const enabledSystem = normalizeMpcHomepageBanners({
+    extensionBannerEnabled: true,
+    pushedBanner: [{ id: 'first', visible: true, imageUrl: '/first.png' }],
+  })
+  assert.equal(enabledSystem.banners[0].id, 'first')
+})
+
 test('homepage banners preserve coupon and item click actions but reject unsafe link targets', () => {
   const result = normalizeMpcHomepageBanners({
     pushedBanner: [
