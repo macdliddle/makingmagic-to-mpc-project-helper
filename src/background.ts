@@ -327,11 +327,11 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
           : 'Local image transfer failed before MPC upload. Start a new request from Card Editor.')
         sendResponse({ accepted: false, error: error instanceof DOMException && error.name === 'QuotaExceededError'
           ? 'Firefox ran out of local extension storage. Free browser storage space and retry; no MPC upload was started.'
-          : 'MakingMagic to MPC Project Helper 2.202.0 could not save this image locally. No MPC upload was started.' })
+          : 'MakingMagic to MPC Project Helper 2.203.0 could not save this image locally. No MPC upload was started.' })
       }
     })().catch(error => {
       debug('artwork_asset_transfer_failed', { requestId: message.requestId, error: safeDiagnosticError(error) })
-      sendResponse({ accepted: false, error: 'MakingMagic to MPC Project Helper 2.202.0 could not save this image locally. No MPC upload was started.' })
+      sendResponse({ accepted: false, error: 'MakingMagic to MPC Project Helper 2.203.0 could not save this image locally. No MPC upload was started.' })
     })
     return true
   }
@@ -416,7 +416,7 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
       }
     }).catch(error => {
       debug('mpc_tab_resolution_failed', { error: safeDiagnosticError(error) })
-      sendResponse({ accepted: false, error: 'Firefox could not open a supported MPC page. Check the MakingMagic to MPC Project Helper 2.202.0 site permissions and try again.' })
+      sendResponse({ accepted: false, error: 'Firefox could not open a supported MPC page. Check the MakingMagic to MPC Project Helper 2.203.0 site permissions and try again.' })
     })
     return true
   }
