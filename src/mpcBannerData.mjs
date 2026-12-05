@@ -58,7 +58,7 @@ export function normalizeMpcHomepageBanners(payload) {
       const requestedType = ['item', 'url', 'coupon', 'none'].includes(slot?.linkType) ? slot.linkType : inferredType
       const linkType = (requestedType === 'url' && !linkUrl) || (requestedType === 'coupon' && !couponCode) || (requestedType === 'item' && !(itemSlug || itemId)) ? 'none' : requestedType
       return {
-        id: (typeof slot?.name === 'string' && slot.name.trim() ? slot.name.trim() : typeof slot?.title === 'string' && slot.title.trim() ? slot.title.trim() : `Banner ${index + 1}`).slice(0, 200),
+        id: (typeof slot?.id === 'string' && slot.id.trim() ? slot.id.trim() : typeof slot?.name === 'string' && slot.name.trim() ? slot.name.trim() : typeof slot?.title === 'string' && slot.title.trim() ? slot.title.trim() : `Banner ${index + 1}`).slice(0, 200),
         siteIndex: index,
         name: typeof slot?.name === 'string' ? slot.name.trim().slice(0, 200) : '',
         title: typeof slot?.title === 'string' ? slot.title.trim().slice(0, 200) : '',
@@ -68,10 +68,10 @@ export function normalizeMpcHomepageBanners(payload) {
         imageUrl: images[0],
         durationSeconds: clamp(slot?.durationSeconds, 3, 20, clamp(payload?.bannerCycleDuration, 3, 20, 6)),
         linkType,
-        visible: Boolean(images[0]) && (index === 0 || slot?.visible !== false),
+        visible: Boolean(images[0]) && slot?.visible !== false,
       }
     })
-    .filter(slot => slot.visible && slot.imageUrl)
+    .filter(slot => payload?.extensionBannerEnabled !== false && slot.visible && slot.imageUrl)
     .slice(0, MAX_BANNERS)
 
   const banner = payload?.banner && typeof payload.banner === 'object' ? payload.banner : {}
