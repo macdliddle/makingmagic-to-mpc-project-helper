@@ -66,7 +66,7 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
           requestId: event.data.requestId,
           assetId: event.data.assetId,
           stored: false,
-          error: 'MakingMagic to MPC Project Helper 2.201 could not store this image. Check local extension storage and retry.',
+          error: 'MakingMagic to MPC Project Helper 2.202.0 could not store this image. Check local extension storage and retry.',
         }, appOrigin))
         return
       }
@@ -109,13 +109,13 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
           channel: MPC_BRIDGE_MESSAGE,
           type: 'failed',
           requestId: event.data.requestId,
-          error: response?.error ?? 'MakingMagic to MPC Project Helper 2.201 could not accept this request.',
+          error: response?.error ?? 'MakingMagic to MPC Project Helper 2.202.0 could not accept this request.',
         }, appOrigin)
       }).catch(() => windowRef.postMessage({
         channel: MPC_BRIDGE_MESSAGE,
         type: 'failed',
         requestId: event.data.requestId,
-        error: 'MakingMagic to MPC Project Helper 2.201 could not be reached. Check that the extension is enabled.',
+        error: 'MakingMagic to MPC Project Helper 2.202.0 could not be reached. Check that the extension is enabled.',
       }, appOrigin))
     })
   }

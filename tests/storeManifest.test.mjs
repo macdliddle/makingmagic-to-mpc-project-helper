@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 
 test('store manifest excludes loopback access and retains only production editor bridge access', async () => {
   const manifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'))
-  assert.equal(manifest.name, 'MakingMagic to MPC Project Helper 2.201')
+  assert.equal(manifest.name, 'MakingMagic to MPC Project Helper 2.202.0')
   const result = createStoreManifest(manifest)
   assert.ok(result.host_permissions.includes('https://api.makingmagic.ca/*'))
   assert.ok(result.host_permissions.includes('https://www.makeplayingcards.com/*'))

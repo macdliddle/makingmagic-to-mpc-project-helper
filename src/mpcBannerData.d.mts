@@ -5,10 +5,18 @@ export interface MpcHomepageBanner {
   title: string
   subtitle: string
   description: string
+  titleVisible: boolean
+  subtitleVisible: boolean
+  titleFontSizePx: number
+  subtitleFontSizePx: number
+  titleXOffsetPx: number
+  titleYOffsetPx: number
+  subtitleXOffsetPx: number
+  subtitleYOffsetPx: number
   imageUrls: string[]
   imageUrl: string
   durationSeconds: number
-  linkType: 'item' | 'url' | 'coupon' | 'none'
+  linkType: 'item' | 'url' | 'coupon' | 'none' | 'modal'
   visible: boolean
 }
 

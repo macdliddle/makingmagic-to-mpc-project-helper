@@ -1,4 +1,4 @@
-# MakingMagic to MPC Project Helper 2.201 Privacy Policy — Draft
+# MakingMagic to MPC Project Helper 2.202.0 Privacy Policy — Draft
 
 **Draft only. Do not treat this as the published policy until the MakingMagic
 owner reviews and approves it.**

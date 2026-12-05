@@ -242,6 +242,28 @@ test('homepage banner adapter exposes only bounded, safe public banner fields', 
   assert.ok(result.banners.every(banner => banner.imageUrl.startsWith('https://')))
 })
 
+test('homepage banner adapter preserves modal action and text presentation controls', () => {
+  const result = normalizeMpcHomepageBanners({
+    pushedBanner: [{
+      id: 'modal-banner', name: 'Same title', title: 'Same title', subtitle: 'Supporting line',
+      description: 'Full banner description', imageUrls: ['/hero.webp', '/detail.webp'], linkType: 'modal',
+      titleVisible: false, subtitleVisible: true, titleFontSizePx: 31, subtitleFontSizePx: 19,
+      titleXOffsetPx: -12, titleYOffsetPx: 7, subtitleXOffsetPx: 15, subtitleYOffsetPx: -9,
+    }],
+  })
+  assert.equal(result.banners[0].linkType, 'modal')
+  assert.equal(result.banners[0].title, 'Same title')
+  assert.equal(result.banners[0].titleVisible, false)
+  assert.equal(result.banners[0].subtitleVisible, true)
+  assert.equal(result.banners[0].titleFontSizePx, 31)
+  assert.equal(result.banners[0].subtitleFontSizePx, 19)
+  assert.equal(result.banners[0].titleXOffsetPx, -12)
+  assert.equal(result.banners[0].titleYOffsetPx, 7)
+  assert.equal(result.banners[0].subtitleXOffsetPx, 15)
+  assert.equal(result.banners[0].subtitleYOffsetPx, -9)
+  assert.deepEqual(result.banners[0].imageUrls, ['https://www.makingmagic.ca/hero.webp', 'https://www.makingmagic.ca/detail.webp'])
+})
+
 test('homepage banner adapter respects disabled system and every slot visibility value', () => {
   const disabledSlot = normalizeMpcHomepageBanners({
     pushedBanner: [{ id: 'first', visible: false, imageUrl: '/first.png' }],
@@ -285,6 +307,9 @@ test('banner display refreshes live settings and opens the selected MakingMagic 
   assert.match(banner, /bannerKey: banner\.id/u)
   assert.match(banner, /bannerIndex: banner\.siteIndex/u)
   assert.match(banner, /durationSeconds/u)
+  assert.match(banner, /const title = banner\.titleVisible \? banner\.title : ''/u)
+  assert.match(banner, /banner\.titleFontSizePx/u)
+  assert.match(await readFile(new URL('../src/components/App.css', import.meta.url), 'utf8'), /\.mpc-home-banner__image\s*\{[^}]*object-position:center/su)
   assert.match(background, /message\.type === 'mpc-open-makingmagic-banner'/u)
   assert.match(background, /MPC_SITE_ORIGINS\.has\(origin\)/u)
   assert.match(background, /target\.searchParams\.set\('mpcBanner', bannerKey\)/u)
