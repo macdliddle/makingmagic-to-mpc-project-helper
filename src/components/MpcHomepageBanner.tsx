@@ -78,12 +78,12 @@ const MpcHomepageBanner = () => {
   >
     <div className='mpc-home-banner__slides'>
       {banners.map((banner, index) => {
-        const title = banner.title && banner.title !== banner.name ? banner.title : banner.name
-        const subtitle = banner.subtitle || (banner.linkType === 'coupon'
+        const title = banner.titleVisible ? banner.title : ''
+        const subtitle = banner.subtitleVisible ? banner.subtitle || (banner.linkType === 'coupon'
           ? 'Tap to reveal the coupon'
           : banner.linkType === 'url'
             ? 'Tap to learn more'
-            : banner.linkType === 'item' ? 'Tap to open details' : '')
+            : banner.linkType === 'item' ? 'Tap to open details' : '') : ''
         return <div
           key={`${banner.id}-${banner.siteIndex}`}
           className={`mpc-home-banner__slide${index === activeIndex ? ' mpc-home-banner__slide--active' : settings.fade ? ' mpc-home-banner__slide--inactive' : ' mpc-home-banner__slide--hidden'}`}
@@ -99,8 +99,8 @@ const MpcHomepageBanner = () => {
             alt=''
           />
           {settings.showTextOverlay && (title || subtitle) && <div className='mpc-home-banner__overlay'>
-            {title && <p className='mpc-home-banner__title'>{title}</p>}
-            {subtitle && <p className='mpc-home-banner__subtitle'>{subtitle}</p>}
+            {title && <p className='mpc-home-banner__title' style={{ fontSize: `${banner.titleFontSizePx}px`, transform: `translate(${banner.titleXOffsetPx}px, ${banner.titleYOffsetPx}px)` }}>{title}</p>}
+            {subtitle && <p className='mpc-home-banner__subtitle' style={{ fontSize: `${banner.subtitleFontSizePx}px`, transform: `translate(${banner.subtitleXOffsetPx}px, ${banner.subtitleYOffsetPx}px)` }}>{subtitle}</p>}
           </div>}
         </div>
       })}

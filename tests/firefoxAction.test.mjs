@@ -40,7 +40,7 @@ test('allowlisted Card Editor click injects only the bridge and reports waiting,
   const { calls, click } = fixture()
   await click({ id: 42, url: 'http://127.0.0.1:4174/' })
   assert.deepEqual(calls.injections, [{ target: { tabId: 42 }, files: ['src/bridgeContent.js'] }])
-  assert.equal(calls.titles.at(-1).title, 'MakingMagic to MPC Project Helper 2.201: bridge injected; waiting for Card Editor')
+  assert.equal(calls.titles.at(-1).title, 'MakingMagic to MPC Project Helper 2.202.0: bridge injected; waiting for Card Editor')
   assert.equal(calls.badges.at(-1).text, '')
   assert.equal(calls.logs.some(([event]) => event === 'execute_script_resolved'), true)
 })

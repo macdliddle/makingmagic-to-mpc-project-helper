@@ -357,7 +357,7 @@
 .mpc-home-banner__slide--hidden { display:none; }
 .mpc-home-banner__click-target { position:absolute; z-index:2; inset:0; width:100%; border:0; background:transparent; cursor:pointer; }
 .mpc-home-banner__click-target:focus-visible { outline:2px solid #f3d98b; outline-offset:-3px; }
-.mpc-home-banner__image { display:block; width:100%; height:100%; object-fit:cover; }
+.mpc-home-banner__image { display:block; width:100%; height:100%; object-fit:cover; object-position:center; }
 .mpc-home-banner__image--contain { object-fit:contain; }
 .mpc-home-banner__overlay { position:absolute; z-index:1; right:10px; bottom:9px; left:10px; width:max-content; max-width:calc(100% - 20px); padding:7px 10px; border-radius:8px; background:#000a; color:#f7efe1; backdrop-filter:blur(3px); pointer-events:none; }
 .mpc-home-banner__title { margin:0; color:#f3d98b; font-size:.78rem; font-weight:750; }

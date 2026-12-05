@@ -33,7 +33,7 @@ export function createFirefoxActionClickHandler({ chromeApi, allowedCardEditorUr
 
     if (!tabUrl) {
       debug('action_click_rejected', { tabId, origin: null, reason: 'missing_url' })
-      await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.201: no tab URL; Firefox did not grant activeTab access')
+      await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.202.0: no tab URL; Firefox did not grant activeTab access')
       return
     }
 
@@ -49,7 +49,7 @@ export function createFirefoxActionClickHandler({ chromeApi, allowedCardEditorUr
 
     if (!allowlisted) {
       debug('action_click_rejected', { tabId, origin, reason: 'origin_not_allowlisted' })
-      await feedback(tabId, '?', `MakingMagic to MPC Project Helper 2.201: unsupported page (${origin})`)
+      await feedback(tabId, '?', `MakingMagic to MPC Project Helper 2.202.0: unsupported page (${origin})`)
       return
     }
 
@@ -61,7 +61,7 @@ export function createFirefoxActionClickHandler({ chromeApi, allowedCardEditorUr
         const granted = await chromeApi.permissions.request({ origins: [`${origin}/*`] })
         if (!granted) {
           debug('site_permission_denied', { tabId, origin })
-          await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.201: allow access to this MakingMagic editor, then retry')
+          await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.202.0: allow access to this MakingMagic editor, then retry')
           return
         }
         debug('site_permission_granted', { tabId, origin })
@@ -71,10 +71,10 @@ export function createFirefoxActionClickHandler({ chromeApi, allowedCardEditorUr
       if (injectionError) throw injectionError
       if (!results?.some(result => result?.frameId === 0)) throw new Error('No top-level frame was injected')
       debug('execute_script_resolved', { tabId, origin, injected: true })
-      await feedback(tabId, '', 'MakingMagic to MPC Project Helper 2.201: bridge injected; waiting for Card Editor')
+      await feedback(tabId, '', 'MakingMagic to MPC Project Helper 2.202.0: bridge injected; waiting for Card Editor')
     } catch (error) {
       debug('execute_script_rejected', { tabId, origin, injected: false, error: safeErrorMessage(error) })
-      await feedback(tabId, '!', 'MakingMagic to MPC Project Helper 2.201: could not inject into this Card Editor tab')
+      await feedback(tabId, '!', 'MakingMagic to MPC Project Helper 2.202.0: could not inject into this Card Editor tab')
     }
   }
 }

@@ -55,7 +55,7 @@ export function normalizeMpcHomepageBanners(payload) {
       const couponCode = typeof slot?.couponCode === 'string' ? slot.couponCode.trim().slice(0, 120) : ''
       const linkUrl = safeLinkUrl(slot?.linkUrl)
       const inferredType = (itemSlug || itemId) ? 'item' : linkUrl ? 'url' : couponCode ? 'coupon' : 'none'
-      const requestedType = ['item', 'url', 'coupon', 'none'].includes(slot?.linkType) ? slot.linkType : inferredType
+      const requestedType = ['item', 'url', 'coupon', 'none', 'modal'].includes(slot?.linkType) ? slot.linkType : inferredType
       const linkType = (requestedType === 'url' && !linkUrl) || (requestedType === 'coupon' && !couponCode) || (requestedType === 'item' && !(itemSlug || itemId)) ? 'none' : requestedType
       return {
         id: (typeof slot?.id === 'string' && slot.id.trim() ? slot.id.trim() : typeof slot?.name === 'string' && slot.name.trim() ? slot.name.trim() : typeof slot?.title === 'string' && slot.title.trim() ? slot.title.trim() : `Banner ${index + 1}`).slice(0, 200),
@@ -64,6 +64,14 @@ export function normalizeMpcHomepageBanners(payload) {
         title: typeof slot?.title === 'string' ? slot.title.trim().slice(0, 200) : '',
         subtitle: typeof slot?.subtitle === 'string' ? slot.subtitle.trim().slice(0, 240) : '',
         description: typeof slot?.description === 'string' ? slot.description.trim().slice(0, 1000) : '',
+        titleVisible: slot?.titleVisible !== false,
+        subtitleVisible: slot?.subtitleVisible !== false,
+        titleFontSizePx: clamp(slot?.titleFontSizePx, 8, 72, 16),
+        subtitleFontSizePx: clamp(slot?.subtitleFontSizePx, 8, 48, 14),
+        titleXOffsetPx: clamp(slot?.titleXOffsetPx, -2000, 2000, 0),
+        titleYOffsetPx: clamp(slot?.titleYOffsetPx, -2000, 2000, 0),
+        subtitleXOffsetPx: clamp(slot?.subtitleXOffsetPx, -2000, 2000, 0),
+        subtitleYOffsetPx: clamp(slot?.subtitleYOffsetPx, -2000, 2000, 0),
         imageUrls: images,
         imageUrl: images[0],
         durationSeconds: clamp(slot?.durationSeconds, 3, 20, clamp(payload?.bannerCycleDuration, 3, 20, 6)),
