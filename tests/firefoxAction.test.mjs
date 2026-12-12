@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createFirefoxActionClickHandler } from '../src/firefoxAction.mjs'
+import { createFirefoxActionClickHandler, installFirefoxLocalEditorAutoconnect } from '../src/firefoxAction.mjs'
 import { CARD_EDITOR_ORIGINS, isAllowedCardEditorUrl, MPC_SITE_ORIGINS } from '../src/bridgeProtocol.mjs'
 
 function fixture({ injectionResults = [{ frameId: 0 }], injectionError } = {}) {
@@ -39,8 +39,9 @@ test('MPC page click preserves the existing show-message behavior without inject
 test('allowlisted Card Editor click injects only the bridge and reports waiting, not connected', async () => {
   const { calls, click } = fixture()
   await click({ id: 42, url: 'http://127.0.0.1:4174/' })
+  assert.deepEqual(calls.permissionRequests, [{ origins: ['http://127.0.0.1/*'] }])
   assert.deepEqual(calls.injections, [{ target: { tabId: 42 }, files: ['src/bridgeContent.js'] }])
-  assert.equal(calls.titles.at(-1).title, 'MakingMagic to MPC Project Helper 2.203.0: bridge injected; waiting for Card Editor')
+  assert.equal(calls.titles.at(-1).title, 'MakingMagic to MPC Project Helper 2.204.0: bridge injected; waiting for Card Editor')
   assert.equal(calls.badges.at(-1).text, '')
   assert.equal(calls.logs.some(([event]) => event === 'execute_script_resolved'), true)
 })
@@ -59,6 +60,37 @@ test('production editor permission denial does not inject', async () => {
   await denied.click({ id: 50, url: 'https://makingmagic.ca/tools/card-editor' })
   assert.deepEqual(denied.calls.injections, [])
   assert.match(denied.calls.titles.at(-1).title, /allow access/u)
+})
+
+test('loopback denial does not inject or request a different hostname', async () => {
+  const denied = fixture()
+  denied.chromeApi.permissions.request = async options => { denied.calls.permissionRequests.push(options); return false }
+  await denied.click({ id: 51, url: 'http://localhost:4174/' })
+  assert.deepEqual(denied.calls.permissionRequests, [{ origins: ['http://localhost/*'] }])
+  assert.deepEqual(denied.calls.injections, [])
+})
+
+test('automatic reconnect checks an exact desktop origin and an existing host grant', async () => {
+  const { calls, chromeApi } = fixture()
+  let onUpdated
+  let granted = false
+  chromeApi.tabs.onUpdated = { addListener: listener => { onUpdated = listener } }
+  chromeApi.runtime = { onStartup: { addListener() {} } }
+  chromeApi.permissions.contains = async request => {
+    assert.deepEqual(request, { origins: ['http://127.0.0.1/*'] })
+    return granted
+  }
+  installFirefoxLocalEditorAutoconnect({ chromeApi, debug: () => {} })
+  const fire = url => onUpdated(55, { status: 'complete' }, { id: 55, url })
+  fire('http://127.0.0.1:4174/')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(calls.injections, [])
+  granted = true
+  fire('http://127.0.0.1:5173/')
+  fire('http://127.0.0.1:4174/sync-to-site')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(calls.injections, [{ target: { tabId: 55 }, files: ['src/bridgeContent.js'] }])
+  assert.deepEqual(calls.permissionRequests, [])
 })
 
 test('disallowed and missing URLs show distinct feedback and never inject', async () => {

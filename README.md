@@ -1,8 +1,8 @@
-# MakingMagic to MPC Project Helper 2.203.0
+# MakingMagic to MPC Project Helper 2.204.0
 
 <p><img src="src/assets/MakingMagic-Otto.svg" width="88" alt="MakingMagic Otto mascot holding a card" /></p>
 
-The MakingMagic to MPC Project Helper 2.203.0 moves card artwork from a supported MakingMagic card editor to a project in [MakePlayingCards (MPC)](https://www.makeplayingcards.com/). The extension runs in your browser and uses your existing MPC browser session. MakingMagic does not receive the artwork as part of this extension transfer.
+The MakingMagic to MPC Project Helper 2.204.0 moves card artwork from a supported MakingMagic card editor to a project in [MakePlayingCards (MPC)](https://www.makeplayingcards.com/). The extension runs in your browser and uses your existing MPC browser session. MakingMagic does not receive the artwork as part of this extension transfer.
 
 This is an optional convenience for people using MakingMagic's card editors. You can also use MPC's own site and upload artwork yourself.
 
@@ -40,12 +40,13 @@ The project contains Firefox and Chromium-family builds. The intended supported 
 
 ## Install
 
-Official Firefox and Chrome Web Store listings are not published yet. Their
-direct links will be added here after the publisher accounts and listing
-materials are prepared and the listings are approved. Edge users will be able
-to install the compatible Chrome Web Store release when Edge permits it.
+Install the signed Firefox release from the [Mozilla Add-ons listing](https://addons.mozilla.org/en-US/firefox/addon/mmca-to-mpc-helper/).
+New builds appear there after Mozilla approves them. Use the official Chrome
+Web Store listing when a Chromium release becomes available.
 
-Until a public listing is available, this repository's locally built or temporary packages are for development and review only. Temporary Firefox add-ons are removed when Firefox closes, and unsigned ZIP files cannot be installed permanently in standard Firefox.
+Repository builds are for development and review. Firefox removes temporary
+add-ons when it closes. Standard Firefox requires a signed release for a
+permanent installation.
 
 ## Troubleshooting
 
@@ -53,8 +54,8 @@ Until a public listing is available, this repository's locally built or temporar
 
 1. Confirm the extension is enabled in the browser.
 2. Open the extension's permissions/details and allow it to access the MakingMagic editor address you are using.
-3. If Firefox does not show site access as granted, open the editor tab and click the MakingMagic to MPC Project Helper 2.203.0 toolbar button once. This grants tab access for that visit when requested by Firefox.
-4. Return to the editor, refresh it, and retry. If the extension was installed temporarily, reload it after restarting Firefox.
+3. For Local Card Editor, open `http://127.0.0.1:4174/` or `http://localhost:4174/` in Firefox and click the helper's toolbar button. Accept the permission prompt for that hostname. Firefox remembers the grant for future visits.
+4. To revoke the grant, open the helper in `about:addons` and turn off access for that hostname under **Permissions**. If the extension was installed temporarily, reload it after restarting Firefox.
 5. Open or sign in to MPC when the helper asks. MPC may sign you out after inactivity.
 
 ### The project dialog reports a transfer or upload error
