@@ -1,8 +1,8 @@
-# MakingMagic to MPC Project Helper 2.204.0
+# MakingMagic to MPC Project Helper 2.205.0
 
 <p><img src="src/assets/MakingMagic-Otto.svg" width="88" alt="MakingMagic Otto mascot holding a card" /></p>
 
-The MakingMagic to MPC Project Helper 2.204.0 moves card artwork from a supported MakingMagic card editor to a project in [MakePlayingCards (MPC)](https://www.makeplayingcards.com/). The extension runs in your browser and uses your existing MPC browser session. MakingMagic does not receive the artwork as part of this extension transfer.
+The MakingMagic to MPC Project Helper 2.205.0 moves card artwork from a supported MakingMagic card editor to a project in [MakePlayingCards (MPC)](https://www.makeplayingcards.com/). The extension runs in your browser and uses your existing MPC browser session. MakingMagic does not receive the artwork as part of this extension transfer.
 
 This is an optional convenience for people using MakingMagic's card editors. You can also use MPC's own site and upload artwork yourself.
 
@@ -54,7 +54,7 @@ permanent installation.
 
 1. Confirm the extension is enabled in the browser.
 2. Open the extension's permissions/details and allow it to access the MakingMagic editor address you are using.
-3. For Local Card Editor, open `http://127.0.0.1:4174/` or `http://localhost:4174/` in Firefox and click the helper's toolbar button. Accept the permission prompt for that hostname. Firefox remembers the grant for future visits.
+3. For Local Card Editor, open `http://127.0.0.1:4174/` or `http://localhost:4174/` in Firefox and click the helper's toolbar button. Accept the permission prompt for that hostname. Firefox remembers the grant. The helper reconnects on later visits, after browser restarts, and after an extension update.
 4. To revoke the grant, open the helper in `about:addons` and turn off access for that hostname under **Permissions**. If the extension was installed temporarily, reload it after restarting Firefox.
 5. Open or sign in to MPC when the helper asks. MPC may sign you out after inactivity.
 

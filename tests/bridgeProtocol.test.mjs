@@ -128,6 +128,41 @@ test('production bridge does not install on other MakingMagic routes', () => {
   installCardEditorBridge({ windowRef, runtime })
 })
 
+test('hosted bridge stops forwarding when the current page leaves the editor route', async () => {
+  const origin = 'https://makingmagic.ca'
+  const editorUrl = `${origin}/tools/card-editor`
+  const calls = []
+  const posted = []
+  let receiveFromPage
+  let receiveFromBackground
+  let finishProbe
+  const windowRef = {
+    location: { origin, href: editorUrl },
+    addEventListener: (_type, listener) => { receiveFromPage = listener },
+    postMessage: message => posted.push(message.type),
+  }
+  const runtime = {
+    onMessage: { addListener: listener => { receiveFromBackground = listener } },
+    sendMessage: message => {
+      calls.push(message.type)
+      return new Promise(resolve => { finishProbe = resolve })
+    },
+  }
+  installCardEditorBridge({ windowRef, runtime })
+  const probe = {
+    source: windowRef, origin,
+    data: { channel: MPC_BRIDGE_MESSAGE, type: 'bridge-probe', requestId: request.requestId },
+  }
+  receiveFromPage(probe)
+  windowRef.location.href = `${origin}/contact`
+  receiveFromPage(probe)
+  receiveFromBackground({ channel: MPC_BRIDGE_MESSAGE, type: 'complete' })
+  finishProbe({ ready: true, extensionVersion: '2.205.0', bridgeProtocolVersion: 1 })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(calls, ['bridge-health-check'])
+  assert.deepEqual(posted, ['bridge-injected'])
+})
+
 test('bridge probe accepts only the expected channel and a UUID', () => {
   assert.equal(isCardEditorBridgeProbe({ channel: MPC_BRIDGE_MESSAGE, type: 'bridge-probe', requestId: request.requestId }), true)
   assert.equal(isCardEditorBridgeProbe({ channel: MPC_BRIDGE_MESSAGE, type: 'bridge-probe', requestId: 'invalid' }), false)

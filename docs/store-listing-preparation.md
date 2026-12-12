@@ -1,7 +1,7 @@
-# MakingMagic to MPC Project Helper 2.204.0 — Store Listing Preparation
+# MakingMagic to MPC Project Helper 2.205.0 — Store Listing Preparation
 
 **Draft status:** prepared for publisher review; not submitted
-**Extension source version:** 2.204.0
+**Extension source version:** 2.205.0
 **Firefox add-on ID:** `makingmagic-to-mpc-project-helper@makingmagic.ca` (existing AMO listing)
 **Prepared:** 2026-12-12
 
@@ -14,7 +14,7 @@ claims must be checked against the exact release package before submission.
 
 ## Proposed listing identity
 
-- **Name:** MakingMagic to MPC Project Helper 2.204.0
+- **Name:** MakingMagic to MPC Project Helper 2.205.0
 - **Publisher:** MakingMagic.ca. Use MakingMagic-controlled publisher accounts
   for both Mozilla Add-ons and Google Play/Chrome Web Store; the owner handles
   sign-in, organization verification, and any store enrollment directly.
@@ -38,7 +38,7 @@ Send card artwork selected in a MakingMagic editor to a MakePlayingCards project
 
 ### Full description
 
-MakingMagic to MPC Project Helper 2.204.0 transfers card images selected in a supported
+MakingMagic to MPC Project Helper 2.205.0 transfers card images selected in a supported
 MakingMagic card editor into a MakePlayingCards project through your browser.
 
 You choose the artwork and approve the handoff. The editor renders the selected
@@ -200,7 +200,7 @@ privacy declarations; its image guidance specifies screenshots at 1280×800 or
 
 ## Stop line
 
-The owner can submit version 2.204.0 from the existing Firefox add-on's
+The owner can submit version 2.205.0 from the existing Firefox add-on's
 developer dashboard. Choose **Upload New Version**, upload the Firefox ZIP,
 and attach the source ZIP when prompted. Explain the optional loopback grant
 using the permission justification above. Review the existing listing's

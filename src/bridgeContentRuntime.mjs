@@ -1,7 +1,13 @@
 import { isAllowedCardEditorUrl, isCardEditorAssetTransfer, isCardEditorBridgeProbe, isCardEditorPrintRequest, MPC_BRIDGE_MESSAGE } from './bridgeProtocol.mjs'
 
-export function installCardEditorBridge({ windowRef, runtime, appOrigin = windowRef.location.origin, appUrl = windowRef.location.href ?? `${windowRef.location.origin}/`, onDiagnostic = (_stage) => {} }) {
-  if (appOrigin !== windowRef.location.origin || !isAllowedCardEditorUrl(appUrl)) return
+export function installCardEditorBridge({ windowRef, runtime, appOrigin = windowRef.location.origin, onDiagnostic = (_stage) => {} }) {
+  const onEditorPage = () => windowRef.location.origin === appOrigin
+    && isAllowedCardEditorUrl(windowRef.location.href ?? `${appOrigin}/`)
+  if (!onEditorPage()) return
+
+  const postToEditor = message => {
+    if (onEditorPage()) windowRef.postMessage(message, appOrigin)
+  }
   const bridgeInstallMarker = '__MCC_MPC_HELPER_BRIDGE_INSTALLED__'
 
   if (!windowRef[bridgeInstallMarker]) {
@@ -10,11 +16,11 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
 
     runtime.onMessage.addListener(message => {
       if (message?.channel !== MPC_BRIDGE_MESSAGE || !['accepted', 'upload-started', 'complete', 'cancelled', 'failed'].includes(message.type)) return
-      windowRef.postMessage(message, appOrigin)
+      postToEditor(message)
     })
 
     windowRef.addEventListener('message', event => {
-      if (event.source !== windowRef || event.origin !== appOrigin || event.data?.channel !== MPC_BRIDGE_MESSAGE) return
+      if (event.source !== windowRef || event.origin !== appOrigin || event.data?.channel !== MPC_BRIDGE_MESSAGE || !onEditorPage()) return
 
       if (isCardEditorBridgeProbe(event.data)) {
         onDiagnostic('page_probe_received')
@@ -25,20 +31,20 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
         }).then(response => {
           if (!response?.ready) throw new Error('background_unavailable')
           onDiagnostic('background_ready')
-          windowRef.postMessage({
+          postToEditor({
             channel: MPC_BRIDGE_MESSAGE,
             type: 'bridge-ready',
             requestId: event.data.requestId,
             extensionVersion: response.extensionVersion,
             bridgeProtocolVersion: response.bridgeProtocolVersion,
-          }, appOrigin)
+          })
         }).catch(() => {
           onDiagnostic('background_unavailable')
-          windowRef.postMessage({
+          postToEditor({
             channel: MPC_BRIDGE_MESSAGE,
             type: 'bridge-unavailable',
             requestId: event.data.requestId,
-          }, appOrigin)
+          })
         })
         return
       }
@@ -51,7 +57,7 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
           assetId: event.data.assetId,
           dataUrl: event.data.dataUrl,
         }).then(response => {
-          windowRef.postMessage({
+          postToEditor({
             channel: MPC_BRIDGE_MESSAGE,
             type: 'asset-stored',
             requestId: event.data.requestId,
@@ -59,15 +65,15 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
             stored: response?.accepted === true,
             ready: response?.ready === true,
             ...(response?.error ? { error: response.error } : {}),
-          }, appOrigin)
-        }).catch(() => windowRef.postMessage({
+          })
+        }).catch(() => postToEditor({
           channel: MPC_BRIDGE_MESSAGE,
           type: 'asset-stored',
           requestId: event.data.requestId,
           assetId: event.data.assetId,
           stored: false,
-          error: 'MakingMagic to MPC Project Helper 2.204.0 could not store this image. Check local extension storage and retry.',
-        }, appOrigin))
+          error: 'MakingMagic to MPC Project Helper 2.205.0 could not store this image. Check local extension storage and retry.',
+        }))
         return
       }
 
@@ -79,19 +85,19 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
           type: 'mpc-window-action',
           requestId: event.data.requestId,
           action: event.data.action,
-        }).then(response => windowRef.postMessage({
+        }).then(response => postToEditor({
           channel: MPC_BRIDGE_MESSAGE,
           type: 'mpc-window-action-result',
           requestId: event.data.requestId,
           action: event.data.action,
           accepted: response?.accepted === true,
-        }, appOrigin)).catch(() => windowRef.postMessage({
+        })).catch(() => postToEditor({
           channel: MPC_BRIDGE_MESSAGE,
           type: 'mpc-window-action-result',
           requestId: event.data.requestId,
           action: event.data.action,
           accepted: false,
-        }, appOrigin))
+        }))
         return
       }
 
@@ -102,26 +108,26 @@ export function installCardEditorBridge({ windowRef, runtime, appOrigin = window
         channel: MPC_BRIDGE_MESSAGE,
       }).then(response => {
         if (response?.accepted) {
-          windowRef.postMessage({ channel: MPC_BRIDGE_MESSAGE, type: 'transfer-started', requestId: event.data.requestId }, appOrigin)
+          postToEditor({ channel: MPC_BRIDGE_MESSAGE, type: 'transfer-started', requestId: event.data.requestId })
           return
         }
-        windowRef.postMessage({
+        postToEditor({
           channel: MPC_BRIDGE_MESSAGE,
           type: 'failed',
           requestId: event.data.requestId,
-          error: response?.error ?? 'MakingMagic to MPC Project Helper 2.204.0 could not accept this request.',
-        }, appOrigin)
-      }).catch(() => windowRef.postMessage({
+          error: response?.error ?? 'MakingMagic to MPC Project Helper 2.205.0 could not accept this request.',
+        })
+      }).catch(() => postToEditor({
         channel: MPC_BRIDGE_MESSAGE,
         type: 'failed',
         requestId: event.data.requestId,
-        error: 'MakingMagic to MPC Project Helper 2.204.0 could not be reached. Check that the extension is enabled.',
-      }, appOrigin))
+        error: 'MakingMagic to MPC Project Helper 2.205.0 could not be reached. Check that the extension is enabled.',
+      }))
     })
   }
 
   // A repeated toolbar click re-announces the already-installed bridge. This
   // message is fixed-shape and contains no card data.
-  windowRef.postMessage({ channel: MPC_BRIDGE_MESSAGE, type: 'bridge-injected' }, appOrigin)
+  postToEditor({ channel: MPC_BRIDGE_MESSAGE, type: 'bridge-injected' })
   onDiagnostic('bridge_injected_announced')
 }
