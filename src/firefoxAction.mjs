@@ -11,6 +11,39 @@ function safeErrorMessage(error) {
   }).slice(0, 240)
 }
 
+const localEditorHosts = new Map([
+  ['http://127.0.0.1:4174', 'http://127.0.0.1/*'],
+  ['http://localhost:4174', 'http://localhost/*'],
+])
+
+async function injectBridge(chromeApi, tabId) {
+  const results = await chromeApi.scripting.executeScript({ target: { tabId }, files: ['src/bridgeContent.js'] })
+  const injectionError = results?.find(result => result?.error)?.error
+  if (injectionError) throw injectionError
+  if (!results?.some(result => result?.frameId === 0)) throw new Error('No top-level frame was injected')
+}
+
+export function installFirefoxLocalEditorAutoconnect({ chromeApi, debug }) {
+  const urls = [...localEditorHosts.values()]
+  const reconnect = async tab => {
+    const origin = getOrigin(tab?.url)
+    const permission = localEditorHosts.get(origin)
+    if (!permission || !Number.isInteger(tab?.id)) return
+    try {
+      if (await chromeApi.permissions.contains({ origins: [permission] })) await injectBridge(chromeApi, tab.id)
+    } catch (error) {
+      debug('local_editor_reconnect_failed', { tabId: tab.id, origin, error: safeErrorMessage(error) })
+    }
+  }
+  chromeApi.tabs.onUpdated.addListener((_tabId, change, tab) => {
+    if (change.status === 'complete') void reconnect(tab)
+  }, { urls, properties: ['status'] })
+  chromeApi.runtime.onStartup.addListener(() => {
+    void chromeApi.tabs.query({ url: urls, status: 'complete' }).then(tabs => Promise.all(tabs.map(reconnect)))
+      .catch(error => debug('local_editor_reconnect_failed', { error: safeErrorMessage(error) }))
+  })
+}
+
 export function createFirefoxActionClickHandler({ chromeApi, allowedCardEditorUrl, mpcSiteOrigins, debug }) {
   const feedback = async (tabId, badge, title) => {
     try {
@@ -33,7 +66,7 @@ export function createFirefoxActionClickHandler({ chromeApi, allowedCardEditorUr
 
     if (!tabUrl) {
       debug('action_click_rejected', { tabId, origin: null, reason: 'missing_url' })
-      await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.203.0: no tab URL; Firefox did not grant activeTab access')
+      await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.204.0: no tab URL; Firefox did not grant activeTab access')
       return
     }
 
@@ -49,32 +82,27 @@ export function createFirefoxActionClickHandler({ chromeApi, allowedCardEditorUr
 
     if (!allowlisted) {
       debug('action_click_rejected', { tabId, origin, reason: 'origin_not_allowlisted' })
-      await feedback(tabId, '?', `MakingMagic to MPC Project Helper 2.203.0: unsupported page (${origin})`)
+      await feedback(tabId, '?', `MakingMagic to MPC Project Helper 2.204.0: unsupported page (${origin})`)
       return
     }
 
     try {
-      // Persistent production host access is optional. Ask only after the user
-      // deliberately clicks the helper while on an allowlisted MakingMagic
-      // editor page. Local development uses the activeTab grant instead.
-      if (origin === 'https://makingmagic.ca' || origin === 'https://www.makingmagic.ca') {
-        const granted = await chromeApi.permissions.request({ origins: [`${origin}/*`] })
+      const permission = localEditorHosts.get(origin) ?? (origin.startsWith('https:') ? `${origin}/*` : null)
+      if (permission) {
+        const granted = await chromeApi.permissions.request({ origins: [permission] })
         if (!granted) {
           debug('site_permission_denied', { tabId, origin })
-          await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.203.0: allow access to this MakingMagic editor, then retry')
+          await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.204.0: allow access to this MakingMagic editor, then retry')
           return
         }
         debug('site_permission_granted', { tabId, origin })
       }
-      const results = await chromeApi.scripting.executeScript({ target: { tabId }, files: ['src/bridgeContent.js'] })
-      const injectionError = results?.find(result => result?.error)?.error
-      if (injectionError) throw injectionError
-      if (!results?.some(result => result?.frameId === 0)) throw new Error('No top-level frame was injected')
+      await injectBridge(chromeApi, tabId)
       debug('execute_script_resolved', { tabId, origin, injected: true })
-      await feedback(tabId, '', 'MakingMagic to MPC Project Helper 2.203.0: bridge injected; waiting for Card Editor')
+      await feedback(tabId, '', 'MakingMagic to MPC Project Helper 2.204.0: bridge injected; waiting for Card Editor')
     } catch (error) {
       debug('execute_script_rejected', { tabId, origin, injected: false, error: safeErrorMessage(error) })
-      await feedback(tabId, '!', 'MakingMagic to MPC Project Helper 2.203.0: could not inject into this Card Editor tab')
+      await feedback(tabId, '!', 'MakingMagic to MPC Project Helper 2.204.0: could not inject into this Card Editor tab')
     }
   }
 }

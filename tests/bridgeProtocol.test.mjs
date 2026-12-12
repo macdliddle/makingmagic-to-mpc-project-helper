@@ -18,7 +18,7 @@ test('Firefox retains the toolbar fallback with origin-checked permission reques
   assert.match(background, /allowedCardEditorUrl: isAllowedCardEditorUrl/u)
   assert.match(actionHandler, /chromeApi\.scripting\.executeScript/u)
   assert.match(actionHandler, /chromeApi\.permissions\.request/u)
-  assert.match(actionHandler, /https:\/\/makingmagic\.ca/u)
+  assert.match(actionHandler, /localEditorHosts\.get\(origin\)/u)
   assert.match(background, /chrome\.action\.enable\(\)/u)
   assert.doesNotMatch(firefoxBranch, /chrome\.action\.disable\(/u)
   assert.doesNotMatch(firefoxBranch, /tabs\.onUpdated\.addListener/u)
@@ -317,36 +317,25 @@ test('banner display refreshes live settings and opens the selected MakingMagic 
   assert.match(background, /chrome\.tabs\.create\(\{ url: target\.href, active: true \}\)/u)
 })
 
-test('Firefox auto-loads the bridge on local editor hosts while preserving exact runtime authorization', async () => {
+test('Firefox loopback hosts are optional and production editor scripts remain declarative', async () => {
   const sourceManifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'))
   const manifest = createFirefoxManifest(sourceManifest)
   const bridgeScript = manifest.content_scripts.find(script => script.js.includes('src/bridgeContent.ts'))
-  const productionBridgeScript = manifest.content_scripts.find(script => script.js.includes('src/bridgeContent.ts') && script.matches.includes('https://www.makingmagic.ca/*'))
   const mpcScript = manifest.content_scripts.find(script => script.js.includes('src/content.tsx'))
 
   assert.ok(bridgeScript)
   assert.equal(bridgeScript.run_at, 'document_start')
-  assert.deepEqual(bridgeScript.matches, ['http://127.0.0.1/*', 'http://localhost/*'])
-  assert.deepEqual(bridgeScript.include_globs, [
-    'http://127.0.0.1:4174/*',
-    'http://localhost:4174/*',
-    'http://127.0.0.1:5173/*',
-    'http://localhost:5173/*',
-  ])
-  assert.ok(productionBridgeScript)
-  assert.deepEqual(productionBridgeScript.matches, ['https://makingmagic.ca/*', 'https://www.makingmagic.ca/*'])
-  assert.equal(Object.hasOwn(productionBridgeScript, 'include_globs'), false)
+  assert.deepEqual(bridgeScript.matches, ['https://makingmagic.ca/*', 'https://www.makingmagic.ca/*'])
+  assert.ok(manifest.content_scripts.every(script => !script.matches.some(match => /localhost|127\.0\.0\.1/u.test(match))))
   assert.ok(mpcScript)
   assert.ok(manifest.permissions.includes('scripting'))
   assert.ok(manifest.permissions.includes('activeTab'))
-  assert.deepEqual(manifest.optional_host_permissions, ['https://makingmagic.ca/*', 'https://www.makingmagic.ca/*'])
+  assert.deepEqual(manifest.optional_host_permissions, ['https://makingmagic.ca/*', 'https://www.makingmagic.ca/*', 'http://127.0.0.1/*', 'http://localhost/*'])
   assert.ok(manifest.host_permissions.includes('https://www.makeplayingcards.com/*'))
-  assert.ok(manifest.host_permissions.includes('http://127.0.0.1/*'))
-  assert.ok(manifest.host_permissions.includes('http://localhost/*'))
   assert.ok(manifest.host_permissions.includes('https://api.makingmagic.ca/*'))
   assert.equal(manifest.host_permissions.includes('https://makingmagic.ca/*'), false)
   assert.equal(manifest.host_permissions.includes('https://www.makingmagic.ca/*'), false)
-  assert.ok(manifest.host_permissions.every(permission => !permission.includes('localhost') && !permission.includes('127.0.0.1') || permission === 'http://127.0.0.1/*' || permission === 'http://localhost/*'))
+  assert.ok(manifest.host_permissions.every(permission => !permission.includes('localhost') && !permission.includes('127.0.0.1')))
   assert.ok(sourceManifest.host_permissions.includes('https://www.makeplayingcards.com/*'))
   assert.ok(sourceManifest.host_permissions.includes('http://127.0.0.1:4174/'))
 
@@ -359,7 +348,7 @@ test('Firefox auto-loads the bridge on local editor hosts while preserving exact
   })
   assert.ok(transformed.content_scripts.some(script => script.js.includes('src/bridgeContent.js')))
   assert.ok(transformed.permissions.includes('activeTab'))
-  assert.deepEqual(transformed.optional_host_permissions, ['https://makingmagic.ca/*', 'https://www.makingmagic.ca/*'])
+  assert.deepEqual(transformed.optional_host_permissions, manifest.optional_host_permissions)
   assert.ok(transformed.host_permissions.includes('https://api.makingmagic.ca/*'))
 })
 
