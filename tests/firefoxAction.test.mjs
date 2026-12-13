@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createFirefoxActionClickHandler, installFirefoxLocalEditorAutoconnect } from '../src/firefoxAction.mjs'
+import { createFirefoxActionClickHandler, installFirefoxEditorAutoconnect } from '../src/firefoxAction.mjs'
 import { CARD_EDITOR_ORIGINS, isAllowedCardEditorUrl, MPC_SITE_ORIGINS } from '../src/bridgeProtocol.mjs'
 
 function fixture({ injectionResults = [{ frameId: 0 }], injectionError } = {}) {
@@ -41,7 +41,7 @@ test('allowlisted Card Editor click injects only the bridge and reports waiting,
   await click({ id: 42, url: 'http://127.0.0.1:4174/' })
   assert.deepEqual(calls.permissionRequests, [{ origins: ['http://127.0.0.1/*'] }])
   assert.deepEqual(calls.injections, [{ target: { tabId: 42 }, files: ['src/bridgeContent.js'] }])
-  assert.equal(calls.titles.at(-1).title, 'MakingMagic to MPC Project Helper 2.204.0: bridge injected; waiting for Card Editor')
+  assert.equal(calls.titles.at(-1).title, 'MakingMagic to MPC Project Helper 2.205.0: bridge injected; waiting for Card Editor')
   assert.equal(calls.badges.at(-1).text, '')
   assert.equal(calls.logs.some(([event]) => event === 'execute_script_resolved'), true)
 })
@@ -70,26 +70,54 @@ test('loopback denial does not inject or request a different hostname', async ()
   assert.deepEqual(denied.calls.injections, [])
 })
 
-test('automatic reconnect checks an exact desktop origin and an existing host grant', async () => {
+test('automatic reconnect uses the existing grant and limits navigation to supported editors', async () => {
   const { calls, chromeApi } = fixture()
-  let onUpdated
-  let granted = false
-  chromeApi.tabs.onUpdated = { addListener: listener => { onUpdated = listener } }
-  chromeApi.runtime = { onStartup: { addListener() {} } }
-  chromeApi.permissions.contains = async request => {
-    assert.deepEqual(request, { origins: ['http://127.0.0.1/*'] })
-    return granted
-  }
-  installFirefoxLocalEditorAutoconnect({ chromeApi, debug: () => {} })
-  const fire = url => onUpdated(55, { status: 'complete' }, { id: 55, url })
-  fire('http://127.0.0.1:4174/')
-  await new Promise(resolve => setImmediate(resolve))
-  assert.deepEqual(calls.injections, [])
-  granted = true
-  fire('http://127.0.0.1:5173/')
-  fire('http://127.0.0.1:4174/sync-to-site')
-  await new Promise(resolve => setImmediate(resolve))
-  assert.deepEqual(calls.injections, [{ target: { tabId: 55 }, files: ['src/bridgeContent.js'] }])
+  const grantedOrigins = new Set()
+  const register = name => ({ addListener: listener => { events[name] = listener } })
+  const events = {}
+  chromeApi.tabs.onUpdated = register('updated')
+  chromeApi.runtime = { onStartup: register('startup'), onInstalled: register('installed') }
+  const openTabs = [
+    { id: 55, url: 'http://127.0.0.1:4174/sync-to-site' },
+    { id: 56, url: 'http://localhost:4174/' },
+    { id: 57, url: 'https://makingmagic.ca/tools/card-editor/print' },
+    { id: 58, url: 'https://makingmagic.ca/account' },
+    { id: 59, url: 'http://127.0.0.1:5173/' },
+  ]
+  const queries = []
+  chromeApi.tabs.query = async query => { queries.push(query); return openTabs }
+  chromeApi.permissions.contains = async ({ origins }) => grantedOrigins.has(origins[0])
+  chromeApi.permissions.onAdded = register('granted')
+
+  installFirefoxEditorAutoconnect({ chromeApi, allowedCardEditorUrl: isAllowedCardEditorUrl, debug: () => {} })
+  const update = (tab, change) => events.updated(tab.id, change, tab)
+  const settle = () => new Promise(resolve => setImmediate(resolve))
+  const injectedTabs = () => calls.injections.map(({ target }) => target.tabId)
+
+  update(openTabs[0], { status: 'complete' })
+  await settle()
+  assert.deepEqual(injectedTabs(), [])
+
+  grantedOrigins.add('http://127.0.0.1/*')
+  grantedOrigins.add('https://makingmagic.ca/*')
+  update(openTabs[0], { status: 'complete' })
+  update(openTabs[2], { url: openTabs[2].url })
+  update(openTabs[3], { url: openTabs[3].url })
+  update(openTabs[4], { status: 'complete' })
+  await settle()
+  assert.deepEqual(injectedTabs(), [55, 57])
+
+  events.startup()
+  await settle()
+  events.installed({ reason: 'update' })
+  await settle()
+  assert.deepEqual(injectedTabs(), [55, 57, 55, 57, 55, 57])
+  assert.equal(queries[0].status, 'complete')
+  assert.deepEqual(queries[1], queries[0])
+
+  events.granted({ origins: ['https://makingmagic.ca/*'] })
+  assert.deepEqual(queries.at(-1), { status: 'complete', url: ['https://makingmagic.ca/*'] })
+  await settle()
   assert.deepEqual(calls.permissionRequests, [])
 })
 

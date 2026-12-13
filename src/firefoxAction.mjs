@@ -23,24 +23,39 @@ async function injectBridge(chromeApi, tabId) {
   if (!results?.some(result => result?.frameId === 0)) throw new Error('No top-level frame was injected')
 }
 
-export function installFirefoxLocalEditorAutoconnect({ chromeApi, debug }) {
-  const urls = [...localEditorHosts.values()]
+export function installFirefoxEditorAutoconnect({ chromeApi, allowedCardEditorUrl, debug }) {
+  const editorHosts = new Map([
+    ...localEditorHosts,
+    ['https://makingmagic.ca', 'https://makingmagic.ca/*'],
+    ['https://www.makingmagic.ca', 'https://www.makingmagic.ca/*'],
+  ])
+  const urls = [...editorHosts.values()]
   const reconnect = async tab => {
-    const origin = getOrigin(tab?.url)
-    const permission = localEditorHosts.get(origin)
-    if (!permission || !Number.isInteger(tab?.id)) return
+    const url = tab?.url
+    const origin = getOrigin(url)
+    const permission = editorHosts.get(origin)
+    if (!permission || !allowedCardEditorUrl(url) || !Number.isInteger(tab?.id)) return
     try {
       if (await chromeApi.permissions.contains({ origins: [permission] })) await injectBridge(chromeApi, tab.id)
     } catch (error) {
-      debug('local_editor_reconnect_failed', { tabId: tab.id, origin, error: safeErrorMessage(error) })
+      debug('editor_reconnect_failed', { tabId: tab.id, origin, error: safeErrorMessage(error) })
     }
   }
+  const reconnectOpenEditors = matches => {
+    void chromeApi.tabs.query({ url: matches, status: 'complete' }).then(tabs => Promise.all(tabs.map(reconnect)))
+      .catch(error => debug('editor_reconnect_failed', { error: safeErrorMessage(error) }))
+  }
+
   chromeApi.tabs.onUpdated.addListener((_tabId, change, tab) => {
-    if (change.status === 'complete') void reconnect(tab)
-  }, { urls, properties: ['status'] })
-  chromeApi.runtime.onStartup.addListener(() => {
-    void chromeApi.tabs.query({ url: urls, status: 'complete' }).then(tabs => Promise.all(tabs.map(reconnect)))
-      .catch(error => debug('local_editor_reconnect_failed', { error: safeErrorMessage(error) }))
+    const local = localEditorHosts.has(getOrigin(tab.url))
+    if (local ? change.status === 'complete' : change.url !== undefined) void reconnect(tab)
+  }, { urls, properties: ['status', 'url'] })
+  chromeApi.runtime.onStartup.addListener(() => reconnectOpenEditors(urls))
+  // Firefox discards content-script contexts on update, including in open tabs.
+  chromeApi.runtime.onInstalled.addListener(() => reconnectOpenEditors(urls))
+  chromeApi.permissions.onAdded.addListener(({ origins = [] }) => {
+    const granted = urls.filter(url => origins.includes(url))
+    if (granted.length) reconnectOpenEditors(granted)
   })
 }
 
@@ -66,7 +81,7 @@ export function createFirefoxActionClickHandler({ chromeApi, allowedCardEditorUr
 
     if (!tabUrl) {
       debug('action_click_rejected', { tabId, origin: null, reason: 'missing_url' })
-      await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.204.0: no tab URL; Firefox did not grant activeTab access')
+      await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.205.0: no tab URL; Firefox did not grant activeTab access')
       return
     }
 
@@ -82,7 +97,7 @@ export function createFirefoxActionClickHandler({ chromeApi, allowedCardEditorUr
 
     if (!allowlisted) {
       debug('action_click_rejected', { tabId, origin, reason: 'origin_not_allowlisted' })
-      await feedback(tabId, '?', `MakingMagic to MPC Project Helper 2.204.0: unsupported page (${origin})`)
+      await feedback(tabId, '?', `MakingMagic to MPC Project Helper 2.205.0: unsupported page (${origin})`)
       return
     }
 
@@ -92,17 +107,17 @@ export function createFirefoxActionClickHandler({ chromeApi, allowedCardEditorUr
         const granted = await chromeApi.permissions.request({ origins: [permission] })
         if (!granted) {
           debug('site_permission_denied', { tabId, origin })
-          await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.204.0: allow access to this MakingMagic editor, then retry')
+          await feedback(tabId, '?', 'MakingMagic to MPC Project Helper 2.205.0: allow access to this MakingMagic editor, then retry')
           return
         }
         debug('site_permission_granted', { tabId, origin })
       }
       await injectBridge(chromeApi, tabId)
       debug('execute_script_resolved', { tabId, origin, injected: true })
-      await feedback(tabId, '', 'MakingMagic to MPC Project Helper 2.204.0: bridge injected; waiting for Card Editor')
+      await feedback(tabId, '', 'MakingMagic to MPC Project Helper 2.205.0: bridge injected; waiting for Card Editor')
     } catch (error) {
       debug('execute_script_rejected', { tabId, origin, injected: false, error: safeErrorMessage(error) })
-      await feedback(tabId, '!', 'MakingMagic to MPC Project Helper 2.204.0: could not inject into this Card Editor tab')
+      await feedback(tabId, '!', 'MakingMagic to MPC Project Helper 2.205.0: could not inject into this Card Editor tab')
     }
   }
 }
